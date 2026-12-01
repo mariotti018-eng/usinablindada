@@ -696,7 +696,7 @@
       guardioes: []
     };
 
-    // Saneamento automático de registros antigos para evitar NaN
+    // Saneamento automático de registros antigos para eliminar qualquer NaN salvo anteriormente
     if (Array.isArray(appData.registros)) {
       appData.registros.forEach(r => {
         if (Array.isArray(r.acao)) {
@@ -941,11 +941,11 @@
 
       // 6 Critérios Obrigatórios do ICC (Pág. 8)
       let criteriosCumpridos = 0;
-      if (temDDS) criteriosCumpridos++; // 1. DDS conforme calendário
-      if (temTrein) criteriosCumpridos++; // 2. Treinamentos concluídos
-      if (temAudit) criteriosCumpridos++; // 3. Auditorias sem desvio crítico
-      if (temPrev || temComp) criteriosCumpridos++; // 4. Participação em campanhas / prevenção
-      if (desvios === 0) criteriosCumpridos += 2; // 5. Cumprimento procedimentos + 6. Ausência de acidentes graves
+      if (temDDS) criteriosCumpridos++;
+      if (temTrein) criteriosCumpridos++;
+      if (temAudit) criteriosCumpridos++;
+      if (temPrev || temComp) criteriosCumpridos++;
+      if (desvios === 0) criteriosCumpridos += 2;
 
       const icc = Math.round((criteriosCumpridos / 6) * 1000) / 10;
 
@@ -1140,11 +1140,9 @@
     }
 
     function exportarExcel() {
-      let csv = "﻿ID;Data;Setor Principal;Subsetor;Colaborador;Acao;Pontos;Evidencia;Status;Validado Por
-";
+      let csv = "\uFEFFID;Data;Setor Principal;Subsetor;Colaborador;Acao;Pontos;Evidencia;Status;Validado Por\n";
       appData.registros.forEach(r => {
-        csv += `${r.id};${r.data};${r.area};${r.subArea};${r.colab};${r.acao};${Number(r.pts) || 0};"${r.evidencia}";${r.status};${r.validadoPor}
-`;
+        csv += `${r.id};${r.data};${r.area};${r.subArea};${r.colab};${r.acao};${Number(r.pts) || 0};"${r.evidencia}";${r.status};${r.validadoPor}\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
