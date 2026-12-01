@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usina Blindada - Zilor Manutenção Automotiva</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: #ecf0f5; color: #333; min-height: 100vh; overflow-x: hidden; }
+
+    /* TELA DE LOGIN */
+    #loginScreen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #141f1a 0%, #1b5e20 100%);
+      padding: 20px;
+    }
+    .login-box {
+      background: #fff;
+      width: 100%;
+      max-width: 390px;
+      border-radius: 6px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+      overflow: hidden;
+    }
+    .login-header {
+      background: #141f1a;
+      color: #fff;
+      padding: 26px 20px;
+      text-align: center;
+      border-bottom: 4px solid #2e7d32;
+    }
+    .zilor-logo {
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+    .zilor-word {
+      font-size: 2.3rem;
+      font-weight: 900;
+      color: #2e7d32;
+      letter-spacing: -1.5px;
+      line-height: 1;
+      font-family: 'Arial Black', Impact, sans-serif;
+    }
+    .zilor-sub {
+      font-size: 0.65rem;
+      color: #cfd8dc;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .zilor-sq {
+      width: 7px;
+      height: 7px;
+      background: #2e7d32;
+      display: inline-block;
+    }
+    .login-header h2 { font-size: 1.25rem; letter-spacing: 0.5px; margin-top: 6px; color: #fff; }
+    .login-header p { font-size: 0.78rem; color: #a5d6a7; margin-top: 3px; }
+    .login-body { padding: 26px 25px; }
+    .login-body label { display: block; font-size: 0.82rem; font-weight: 700; color: #333; margin-bottom: 6px; }
+    .login-body input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+    }
+    .pass-wrap { position: relative; margin-bottom: 16px; }
+    .pass-wrap input { margin-bottom: 0; padding-right: 40px; }
+    .toggle-pass {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.1rem;
+      color: #555;
+    }
+    .btn-login {
+      width: 100%;
+      background: #2e7d32;
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 4px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-login:hover { background: #1b5e20; }
+    .login-error {
+      background: #ffebee;
+      color: #c62828;
+      padding: 10px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      margin-bottom: 15px;
+      display: none;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* APP PRINCIPAL */
+    #appScreen { display: none; min-height: 100vh; }
+    .app-container { display: flex; min-height: 100vh; }
+
+    /* Sidebar Estilo QForms */
+    .sidebar {
+      width: 260px;
+      background-color: #1f2d27;
+      color: #b8c7ce;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease;
+      flex-shrink: 0;
+      z-index: 1000;
+    }
+    .brand {
+      background-color: #141f1a;
+      color: #fff;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #2e7d32;
+    }
+    .brand-zilor { font-weight: 900; font-size: 1.3rem; color: #4caf50; letter-spacing: -1px; }
+    .brand-prog { font-size: 0.85rem; font-weight: 700; color: #fff; display: block; }
+    .user-panel {
+      padding: 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid #2c3e35;
+    }
+    .user-avatar {
+      width: 40px;
+      height: 40px;
+      background: #2e7d32;
+      color: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 0.95rem;
+    }
+    .user-info p { color: #fff; font-size: 0.88rem; font-weight: 600; }
+    .user-info span { font-size: 0.72rem; color: #a5d6a7; display: flex; align-items: center; gap: 5px; }
+    .dot-online { width: 8px; height: 8px; background: #00e676; border-radius: 50%; display: inline-block; }
+
+    .menu-label { padding: 12px 15px 6px; font-size: 0.68rem; text-transform: uppercase; color: #6c8579; font-weight: bold; }
+    .nav-item {
+      padding: 12px 15px;
+      color: #cfd8dc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+    }
+    .nav-item:hover, .nav-item.active {
+      background-color: #16221d;
+      color: #fff;
+      border-left-color: #4caf50;
+    }
+    .nav-badge { background: #e65100; color: #fff; font-size: 0.7rem; padding: 2px 6px; border-radius: 10px; font-weight: bold; }
+
+    /* Área Principal */
+    .main-wrapper { flex: 1; display: flex; flex-direction: column; width: 100%; }
+    .topbar {
+      background-color: #fff;
+      height: 52px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #d2d6de;
+    }
+    .menu-toggle { font-size: 1.3rem; cursor: pointer; background: none; border: none; color: #333; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-top {
+      background: #f4f6f9;
+      border: 1px solid #ccc;
+      padding: 5px 10px;
+      border-radius: 3px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-weight: 600;
+      color: #333;
+    }
+    .btn-top:hover { background: #e2e6ea; }
+    .btn-logout { background: #ffebee; color: #c62828; border-color: #ef9a9a; }
+
+    .content { padding: 20px; }
+    .page-title { font-size: 1.35rem; font-weight: 600; color: #1f2d27; margin-bottom: 4px; }
+    .page-sub { font-size: 0.8rem; color: #666; margin-bottom: 18px; }
+
+    /* 4 Cards Estilo QForms */
+    .q-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 15px;
+      margin-bottom: 22px;
+    }
+    .q-card {
+      border-radius: 4px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .q-card.c1 { background: linear-gradient(135deg, #2e7d32, #66bb6a); }
+    .q-card.c2 { background: linear-gradient(135deg, #1b5e20, #43a047); }
+    .q-card.c3 { background: linear-gradient(135deg, #00695c, #26a69a); }
+    .q-card.c4 { background: linear-gradient(135deg, #01579b, #0288d1); }
+
+    .q-card-body { padding: 15px 15px 18px; position: relative; z-index: 2; }
+    .q-card-body h3 { font-size: 2rem; font-weight: 700; margin-bottom: 3px; }
+    .q-card-body p { font-size: 0.88rem; font-weight: 600; }
+    .q-card-body small { font-size: 0.72rem; opacity: 0.9; display: block; margin-top: 2px; }
+    .q-card-icon { position: absolute; right: 12px; top: 10px; font-size: 3.8rem; opacity: 0.18; z-index: 1; }
+    .q-card-footer {
+      background: rgba(0, 0, 0, 0.15);
+      text-align: right;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    /* Caixas e Tabelas Estilo QForms */
+    .q-box {
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      margin-bottom: 22px;
+    }
+    .q-box-header {
+      background-color: #1f2d27;
+      color: #fff;
+      padding: 11px 15px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top-left-radius: 4px;
+      border-top-right-radius: 4px;
+    }
+    .q-group-bar {
+      background-color: #e8f5e9;
+      color: #1b5e20;
+      padding: 8px 15px;
+      font-size: 0.78rem;
+      border-bottom: 1px solid #c8e6c9;
+    }
+    .table-responsive { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th {
+      background-color: #f9fafc;
+      color: #444;
+      font-weight: 600;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e0e0e0;
+      white-space: nowrap;
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    tr:hover { background-color: #f4fbf6; }
+
+    .action-link { color: #2e7d32; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .action-link:hover { text-decoration: underline; }
+
+    .sub-pill {
+      display: inline-block;
+      background: #eef5f0;
+      color: #1b5e20;
+      border: 1px solid #c8e6c9;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      margin: 2px 2px 0 0;
+    }
+
+    /* Mini Barra */
+    .mini-bar-wrap { display: flex; align-items: center; gap: 6px; min-width: 105px; }
+    .mini-bar-bg { flex: 1; height: 8px; background: #e0e0e0; border-radius: 4px; overflow: hidden; }
+    .mini-bar-fill { height: 100%; transition: width 0.3s; }
+
+    /* Formulários */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 15px; }
+    label { font-size: 0.78rem; font-weight: 700; color: #333; display: block; margin-bottom: 5px; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+      font-size: 0.88rem;
+    }
+    .btn-green {
+      background-color: #2e7d32;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 3px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+    .btn-sm { padding: 4px 8px; font-size: 0.75rem; border: none; border-radius: 3px; color: #fff; cursor: pointer; font-weight: bold; }
+
+    /* Badges */
+    .badge { padding: 3px 7px; border-radius: 3px; font-size: 0.72rem; font-weight: bold; color: #fff; white-space: nowrap; display: inline-block; }
+    .bg-green { background: #2e7d32; }
+    .bg-red { background: #c62828; }
+    .bg-yellow { background: #ef6c00; }
+    .bg-blue { background: #0277bd; }
+    .bg-gray { background: #546e7a; }
+
+    @media (max-width: 768px) {
+      .sidebar { position: fixed; top: 0; left: 0; bottom: 0; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TELA DE LOGIN -->
+  <div id="loginScreen">
+    <div class="login-box">
+      <div class="login-header">
+        <div class="zilor-logo">
+          <div class="zilor-word">zilor</div>
+          <div class="zilor-sub">Energia e Alimentos <span class="zilor-sq"></span></div>
+        </div>
+        <h2>🛡️ USINA BLINDADA</h2>
+        <p>Manutenção Automotiva — Controle & Segurança</p>
+      </div>
+      <div class="login-body">
+        <div class="login-error" id="loginErro">Usuário ou senha inválidos.</div>
+        <label>Usuário</label>
+        <input type="text" id="loginUser" placeholder="Digite seu usuário" autocomplete="off">
+        <label>Senha</label>
+        <div class="pass-wrap">
+          <input type="password" id="loginPass" placeholder="Digite sua senha" onkeypress="if(event.key==='Enter') fazerLogin()">
+          <button type="button" class="toggle-pass" onclick="alternarSenha()" title="Mostrar/Ocultar senha">👁️</button>
+        </div>
+        <button class="btn-login" onclick="fazerLogin()">Entrar no Sistema</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELA DO APLICATIVO -->
+  <div id="appScreen">
+    <div class="app-container">
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div>
+            <span class="brand-zilor">zilor</span>
+            <span class="brand-prog">🛡️ USINA BLINDADA</span>
+          </div>
+          <span style="font-size:0.9rem; cursor:pointer;" onclick="toggleMenu()">✕</span>
+        </div>
+        <div class="user-panel">
+          <div class="user-avatar" id="userAvatar">UB</div>
+          <div class="user-info">
+            <p id="userNameDisplay">Usuário</p>
+            <span><i class="dot-online"></i> <span id="userRoleDisplay">Online</span></span>
+          </div>
+        </div>
+        <div class="menu-label">GOVERNANÇA & CONTROLE</div>
+        <div class="nav-item active" onclick="mudarAba('timeline', this)">
+          <span>📊 Time Line & Setores</span>
+        </div>
+        <div class="nav-item" onclick="mudarAba('registrar', this)">
+          <span>📝 Registrar Ação Preventiva</span>
+        </div>
+        <div class="nav-item admin-only" onclick="mudarAba('validacao', this)">
+          <span>✅ Validação Coordenação</span>
+          <span class="nav-badge" id="badgePendentes">0</span>
+        </div>
+        <div class="nav-item" onclick="mudarAba('guardiao', this)">
+          <span>🏆 Guardião Blindado</span>
+        </div>
+        <div class="nav-item admin-only" onclick="mudarAba('config', this)">
+          <span>⚙️ Metas & Meses</span>
+        </div>
+      </aside>
+
+      <!-- Conteúdo Principal -->
+      <div class="main-wrapper">
+        <header class="topbar">
+          <button class="menu-toggle" onclick="toggleMenu()">☰</button>
+          <div class="topbar-actions">
+            <button class="btn-top" onclick="exportarExcel()">📥 Exportar Excel</button>
+            <button class="btn-top admin-only" onclick="zerarTudo()">🔄 Zerar Dados</button>
+            <button class="btn-top btn-logout" onclick="sairSistema()">🚪 Sair</button>
+          </div>
+        </header>
+
+        <div class="content">
+          <h1 class="page-title" id="tituloPagina">Time Line — Manutenção Automotiva</h1>
+          <p class="page-sub">Cálculo Automático: Pontos, Meta (%), ICC (>93%) e IBM (0 a 100) consolidados nos 7 Setores Principais</p>
+
+          <!-- 4 Cartões Executivos -->
+          <div class="q-cards">
+            <div class="q-card c1">
+              <div class="q-card-body">
+                <h3 id="cardPontos">0</h3>
+                <p>Pontuação Validada</p>
+                <small id="cardMetaPerc">0% da meta geral (média dos 7 setores)</small>
+              </div>
+              <div class="q-card-icon">⚙️</div>
+              <div class="q-card-footer" onclick="mudarAba('registrar')">Registrar Ação ⊕</div>
+            </div>
+
+            <div class="q-card c2">
+              <div class="q-card-body">
+                <h3 id="cardIcc">0%</h3>
+                <p>ICC Geral (7 Setores)</p>
+                <small>Requisito elegibilidade: > 93%</small>
+              </div>
+              <div class="q-card-icon">🛡️</div>
+              <div class="q-card-footer" onclick="mudarAba('registrar')">Cumprir Critérios ⊕</div>
+            </div>
+
+            <div class="q-card c3">
+              <div class="q-card-body">
+                <h3 id="cardIbm">0</h3>
+                <p>Nota IBM Geral (0 a 100)</p>
+                <small id="cardIbmFaixa">Faixa: Aguardando lançamentos (0)</small>
+              </div>
+              <div class="q-card-icon">📊</div>
+              <div class="q-card-footer" onclick="mudarAba('registrar')">Índice Blindagem ⊕</div>
+            </div>
+
+            <div class="q-card c4">
+              <div class="q-card-body">
+                <h3 id="cardGuardioes">0</h3>
+                <p>Indicações Guardião</p>
+                <small>Reconhecimento Individual</small>
+              </div>
+              <div class="q-card-icon">🏆</div>
+              <div class="q-card-footer" onclick="mudarAba('guardiao')">Indicar Colaborador ⊕</div>
+            </div>
+          </div>
+
+          <!-- ABA 1: TIME LINE -->
+          <div id="aba-timeline">
+            <div class="q-box">
+              <div class="q-box-header">
+                <span>🔗 Setores Principais da Manutenção Automotiva (Pontuação, ICC & IBM Automáticos)</span>
+                <button onclick="mudarAba('registrar')" style="background:#4caf50; border:none; color:#fff; padding:5px 10px; border-radius:3px; cursor:pointer; font-size:0.78rem; font-weight:bold;">+ Novo Registro</button>
+              </div>
+              <div class="q-group-bar">
+                Ações validadas nos subsetores somam pontos e atualizam automaticamente os 6 critérios do ICC e os 5 pilares do IBM do Setor Principal.
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Setor Principal & Subsetores</th>
+                      <th>Pontos / Meta</th>
+                      <th>Meta (%)</th>
+                      <th>ICC (%)</th>
+                      <th>IBM (0-100)</th>
+                      <th>Certificação</th>
+                      <th>Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabelaAreas"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="q-box">
+              <div class="q-box-header">
+                <span>📋 Histórico de Registros e Evidências</span>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID / Data</th>
+                      <th>Setor Principal / Subsetor</th>
+                      <th>Colaborador</th>
+                      <th>Ação / Evidência</th>
+                      <th>Pts</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabelaHistorico"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- ABA 2: REGISTRAR AÇÃO -->
+          <div id="aba-registrar" class="q-box" style="display:none;">
+            <div class="q-box-header">
+              <span>📝 Registro de Ação Preventiva ou Desvio Confirmado</span>
+            </div>
+            <div class="q-group-bar">
+              Selecione o Setor Principal e o Subsetor. Após aprovação da coordenação, os pontos, o ICC e o IBM serão calculados automaticamente.
+            </div>
+            <div style="padding: 20px;">
+              <div class="form-grid">
+                <div>
+                  <label>1. Setor Principal (Onde os pontos serão contabilizados)</label>
+                  <select id="areaSelect" onchange="carregarSubsetores()"></select>
+                </div>
+                <div>
+                  <label>2. Subsetor / Frente de Trabalho</label>
+                  <select id="subAreaSelect"></select>
+                </div>
+                <div>
+                  <label>3. Colaborador</label>
+                  <input type="text" id="colaborador" placeholder="Nome completo">
+                </div>
+                <div>
+                  <label>4. Tipo de Ação (Tabela Oficial Zilor)</label>
+                  <select id="acaoSelect" onchange="atualizarPontuacaoAutomatica()">
+                    <option value="DDS realizado conforme calendário|5|dds">DDS realizado conforme calendário (+5 pts)</option>
+                    <option value="Treinamento concluído|10|trein">Treinamento concluído (+10 pts)</option>
+                    <option value="Registro de Near Miss pontuável|10|prev">Registro de Near Miss pontuável (+10 pts)</option>
+                    <option value="Condição insegura identificada|10|prev">Condição insegura identificada (+10 pts)</option>
+                    <option value="Destaque em comportamento seguro|10|comp">Destaque em comportamento seguro (+10 pts)</option>
+                    <option value="Eliminação de risco|20|prev">Eliminação de risco (+20 pts)</option>
+                    <option value="Sugestão implantada|20|prev">Sugestão implantada (+20 pts)</option>
+                    <option value="Auditoria concluída sem desvio crítico|20|audit">Auditoria concluída sem desvio crítico (+20 pts)</option>
+                    <option value="Penalidade por desvio confirmado|-5|desvio">Penalidade por desvio confirmado (-5 pts)</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Pontuação Automática</label>
+                  <input type="number" id="pontosInput" value="5" readonly style="background:#f4f4f4; font-weight:bold;">
+                </div>
+                <div style="grid-column: 1 / -1;">
+                  <label>Evidência / Descrição Detalhada</label>
+                  <input type="text" id="evidencia" placeholder="Descreva o fato, equipamento, número da OS/Checklist ou evidência">
+                </div>
+              </div>
+              <button class="btn-green" onclick="enviarAcao()">Enviar para Validação</button>
+              <button onclick="mudarAba('timeline')" style="background:#607d8b; color:#fff; border:none; padding:10px 15px; border-radius:3px; cursor:pointer; margin-left:8px;">Voltar</button>
+            </div>
+          </div>
+
+          <!-- ABA 3: VALIDAÇÃO COORDENAÇÃO (ADMIN) -->
+          <div id="aba-validacao" class="q-box" style="display:none;">
+            <div class="q-box-header">
+              <span>✅ Fila de Validação — Coordenação / SST</span>
+            </div>
+            <div class="q-group-bar">
+              Ao clicar em Aprovar, o sistema soma os pontos e atualiza automaticamente o ICC e o IBM do Setor Principal.
+            </div>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID / Data</th>
+                    <th>Setor Principal / Subsetor</th>
+                    <th>Colaborador</th>
+                    <th>Ação / Evidência</th>
+                    <th>Pts</th>
+                    <th>Decisão</th>
+                  </tr>
+                </thead>
+                <tbody id="tabelaPendentes"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ABA 4: GUARDIÃO BLINDADO -->
+          <div id="aba-guardiao" class="q-box" style="display:none;">
+            <div class="q-box-header">
+              <span>🏆 Guardião Blindado — Reconhecimento Simbólico Individual</span>
+            </div>
+            <div class="q-group-bar">
+              Critérios cumulativos: 1) Propõe melhorias | 2) Comportamento seguro | 3) Influencia positivamente | 4) Identifica riscos (Sem desvios críticos no trimestre).
+            </div>
+            <div style="padding: 20px; border-bottom: 1px solid #eee;">
+              <h4 style="margin-bottom:12px; color:#1f2d27;">Nova Indicação Individual</h4>
+              <div class="form-grid">
+                <div>
+                  <label>Setor Principal</label>
+                  <select id="guardiaoAreaSelect"></select>
+                </div>
+                <div>
+                  <label>Colaborador Indicado</label>
+                  <input type="text" id="guardiaoIndicado" placeholder="Nome do colaborador">
+                </div>
+                <div>
+                  <label>Indicado Por</label>
+                  <input type="text" id="guardiaoPor" placeholder="Seu nome">
+                </div>
+                <div>
+                  <label>Critério Principal</label>
+                  <select id="guardiaoCriterio">
+                    <option value="Propõe melhorias">01. Propõe melhorias de segurança</option>
+                    <option value="Demonstra comportamento seguro">02. Demonstra comportamento seguro</option>
+                    <option value="Influencia positivamente a equipe">03. Influencia positivamente a equipe</option>
+                    <option value="Identifica riscos">04. Identifica riscos e previne desvios</option>
+                  </select>
+                </div>
+                <div style="grid-column: 1 / -1;">
+                  <label>Justificativa e Evidências</label>
+                  <input type="text" id="guardiaoJust" placeholder="Relate as atitudes preventivas e participação em DDS">
+                </div>
+              </div>
+              <button class="btn-green" onclick="enviarGuardiao()">Registrar Indicação</button>
+            </div>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Setor</th>
+                    <th>Indicado</th>
+                    <th>Critério</th>
+                    <th>Justificativa</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="tabelaGuardioes"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ABA 5: CONFIGURAÇÃO METAS E MESES (ADMIN) -->
+          <div id="aba-config" class="q-box" style="display:none;">
+            <div class="q-box-header">
+              <span>⚙️ Configurar Metas de Pontos e Meses Consecutivos</span>
+            </div>
+            <div class="q-group-bar">
+              O ICC e o IBM são calculados automaticamente pelos registros aprovados. Use esta tela apenas para ajustar metas de pontos ou meses consecutivos.
+            </div>
+            <div class="table-responsive" style="padding:15px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Setor Principal</th>
+                    <th>Meta de Pontos</th>
+                    <th>Meses Consecutivos (Certificação)</th>
+                  </tr>
+                </thead>
+                <tbody id="tabelaConfig"></tbody>
+              </table>
+              <button class="btn-green" onclick="salvarConfiguracoes()">Salvar Metas e Meses</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // USUÁRIOS CONFIGURADOS
+    const USUARIOS = {
+      'vieira_dn': { senhas: ['317916Da.', '317916da.', '317916Da', '317916da'], nome: 'vieira_dn', role: 'admin', labelRole: 'Admin / Coordenação', avatar: 'VD' },
+      'alves_sn': { senhas: ['12345678'], nome: 'alves_sn', role: 'lider', labelRole: 'Liderança / Operação', avatar: 'AS' }
+    };
+
+    let usuarioAtual = null;
+
+    // ESTRUTURA DOS 7 SETORES PRINCIPAIS E SUBSETORES
+    const ESTRUTURA_SETORES = [
+      { nome: 'LAVADOR', subsetores: ['Lavador Geral'], metaPts: 500, meses: 0 },
+      { nome: 'OFICINA', subsetores: ['Colhedoras', 'Tratores', 'Caminhões', 'Implementos', 'Hidráulica'], metaPts: 1500, meses: 0 },
+      { nome: 'ELÉTRICA', subsetores: ['Elétrica Automotiva', 'Ar-Condicionado'], metaPts: 600, meses: 0 },
+      { nome: 'BORRACHARIA', subsetores: ['Borracharia', 'Lubrificação'], metaPts: 600, meses: 0 },
+      { nome: 'ALMOXARIFADO', subsetores: ['Almoxarifado Automotivo'], metaPts: 400, meses: 0 },
+      { nome: 'FUNILARIA', subsetores: ['Funilaria', 'Solda e Recuperação'], metaPts: 600, meses: 0 },
+      { nome: 'ESCRITÓRIO AUTOMOTIVO', subsetores: ['PCM', 'Coordenação / Administrativo'], metaPts: 400, meses: 0 }
+    ];
+
+    let appData = JSON.parse(localStorage.getItem('usina_blindada_zilor_v4')) || {
+      areas: JSON.parse(JSON.stringify(ESTRUTURA_SETORES)),
+      registros: [],
+      guardioes: []
+    };
+
+    function salvarStorage() {
+      localStorage.setItem('usina_blindada_zilor_v4', JSON.stringify(appData));
+      renderizarTudo();
+    }
+
+    function alternarSenha() {
+      const inp = document.getElementById('loginPass');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    // FUNÇÕES DE LOGIN
+    function fazerLogin() {
+      const user = document.getElementById('loginUser').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value.trim();
+      const erro = document.getElementById('loginErro');
+
+      if (USUARIOS[user] && USUARIOS[user].senhas.includes(pass)) {
+        erro.style.display = 'none';
+        usuarioAtual = USUARIOS[user];
+        iniciarSessao();
+      } else {
+        erro.style.display = 'block';
+      }
+    }
+
+    function iniciarSessao() {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'block';
+
+      document.getElementById('userNameDisplay').innerText = usuarioAtual.nome;
+      document.getElementById('userRoleDisplay').innerText = usuarioAtual.labelRole;
+      document.getElementById('userAvatar').innerText = usuarioAtual.avatar;
+
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.style.display = usuarioAtual.role === 'admin' ? '' : 'none';
+      });
+
+      renderizarTudo();
+    }
+
+    function sairSistema() {
+      usuarioAtual = null;
+      document.getElementById('loginUser').value = '';
+      document.getElementById('loginPass').value = '';
+      document.getElementById('appScreen').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+    }
+
+    function toggleMenu() {
+      document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    function mudarAba(aba, el) {
+      ['timeline', 'registrar', 'validacao', 'guardiao', 'config'].forEach(id => {
+        const elem = document.getElementById('aba-' + id);
+        if (elem) elem.style.display = 'none';
+      });
+      document.getElementById('aba-' + aba).style.display = 'block';
+
+      if (el) {
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        el.classList.add('active');
+      }
+      if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+    }
+
+    function abrirRegistroArea(nomeArea) {
+      mudarAba('registrar');
+      document.getElementById('areaSelect').value = nomeArea;
+      carregarSubsetores();
+    }
+
+    function carregarSubsetores() {
+      const areaNome = document.getElementById('areaSelect').value;
+      const areaObj = appData.areas.find(a => a.nome === areaNome);
+      const subSelect = document.getElementById('subAreaSelect');
+      subSelect.innerHTML = '';
+      if (areaObj) {
+        areaObj.subsetores.forEach(sub => {
+          subSelect.innerHTML += `<option value="${sub}">${sub}</option>`;
+        });
+      }
+    }
+
+    function atualizarPontuacaoAutomatica() {
+      const val = document.getElementById('acaoSelect').value.split('|');
+      document.getElementById('pontosInput').value = val;
+    }
+
+    function enviarAcao() {
+      const area = document.getElementById('areaSelect').value;
+      const subArea = document.getElementById('subAreaSelect').value;
+      const colab = document.getElementById('colaborador').value.trim();
+      const acaoRaw = document.getElementById('acaoSelect').value.split('|');
+      const acao = acaoRaw;
+      const pts = Number(acaoRaw);
+      const categoria = acaoRaw;
+      const evidencia = document.getElementById('evidencia').value.trim();
+
+      if (!colab || !evidencia) {
+        alert("Preencha o nome do colaborador e a evidência.");
+        return;
+      }
+
+      const novo = {
+        id: 'UB-' + Math.floor(1000 + Math.random() * 9000),
+        data: new Date().toLocaleDateString('pt-BR'),
+        area,
+        subArea,
+        colab,
+        acao,
+        pts,
+        categoria,
+        evidencia,
+        status: 'Pendente',
+        validadoPor: '-'
+      };
+
+      appData.registros.unshift(novo);
+      document.getElementById('colaborador').value = '';
+      document.getElementById('evidencia').value = '';
+      salvarStorage();
+      mudarAba('timeline');
+    }
+
+    function validarRegistro(id, decisao) {
+      const reg = appData.registros.find(r => r.id === id);
+      if (reg) {
+        reg.status = decisao;
+        reg.validadoPor = usuarioAtual.nome;
+        salvarStorage();
+      }
+    }
+
+    function enviarGuardiao() {
+      const area = document.getElementById('guardiaoAreaSelect').value;
+      const indicado = document.getElementById('guardiaoIndicado').value.trim();
+      const indicadoPor = document.getElementById('guardiaoPor').value.trim();
+      const criterio = document.getElementById('guardiaoCriterio').value;
+      const justificativa = document.getElementById('guardiaoJust').value.trim();
+
+      if (!indicado || !indicadoPor || !justificativa) {
+        alert("Preencha todos os campos da indicação.");
+        return;
+      }
+
+      appData.guardioes.unshift({
+        data: new Date().toLocaleDateString('pt-BR'),
+        area,
+        indicado,
+        indicadoPor,
+        criterio,
+        justificativa,
+        status: 'Aguardando Comitê Trimestral'
+      });
+
+      document.getElementById('guardiaoIndicado').value = '';
+      document.getElementById('guardiaoJust').value = '';
+      salvarStorage();
+    }
+
+    function salvarConfiguracoes() {
+      appData.areas.forEach((a, idx) => {
+        a.metaPts = Number(document.getElementById(`cfg_meta_${idx}`).value) || 500;
+        a.meses = Number(document.getElementById(`cfg_mes_${idx}`).value) || 0;
+      });
+      alert("Metas e meses atualizados com sucesso!");
+      salvarStorage();
+      mudarAba('timeline');
+    }
+
+    function zerarTudo() {
+      if (confirm("Deseja realmente zerar todos os lançamentos e voltar todos os indicadores para 0%?")) {
+        appData = {
+          areas: JSON.parse(JSON.stringify(ESTRUTURA_SETORES)),
+          registros: [],
+          guardioes: []
+        };
+        salvarStorage();
+      }
+    }
+
+    // CÁLCULO AUTOMÁTICO DE ICC (6 CRITÉRIOS) E IBM (5 PILARES) POR SETOR
+    function calcularIndicadoresSetor(nomeSetor) {
+      const regsValidados = appData.registros.filter(r => r.area === nomeSetor && r.status === 'Validado');
+      if (regsValidados.length === 0) {
+        return { pontos: 0, icc: 0, ibm: 0, criteriosCumpridos: 0 };
+      }
+
+      let pontos = 0;
+      let temDDS = false;
+      let temTrein = false;
+      let temAudit = false;
+      let temPrev = false;
+      let temComp = false;
+      let desvios = 0;
+
+      regsValidados.forEach(r => {
+        pontos += r.pts;
+        if (r.pts < 0 || r.categoria === 'desvio') {
+          desvios++;
+        } else {
+          if (r.categoria === 'dds') temDDS = true;
+          if (r.categoria === 'trein') temTrein = true;
+          if (r.categoria === 'audit') temAudit = true;
+          if (r.categoria === 'prev') temPrev = true;
+          if (r.categoria === 'comp') temComp = true;
+        }
+      });
+
+      // 6 Critérios Obrigatórios do ICC (Pág. 8)
+      let criteriosCumpridos = 0;
+      if (temDDS) criteriosCumpridos++; // 1. DDS conforme calendário
+      if (temTrein) criteriosCumpridos++; // 2. Treinamentos concluídos
+      if (temAudit) criteriosCumpridos++; // 3. Auditorias sem desvio crítico
+      if (temPrev || temComp) criteriosCumpridos++; // 4. Participação em campanhas / prevenção
+      if (desvios === 0) criteriosCumpridos += 2; // 5. Cumprimento procedimentos + 6. Ausência de acidentes graves
+
+      const icc = Math.round((criteriosCumpridos / 6) * 1000) / 10;
+
+      // 5 Componentes do IBM (0 a 100 - Pág. 12)
+      let ibm = 0;
+      if (temDDS) ibm += 20;
+      if (temAudit) ibm += 20;
+      if (temPrev || temComp) ibm += 20;
+      if (temTrein) ibm += 20;
+      if (desvios === 0) ibm += 20;
+      else ibm += Math.max(0, 20 - (desvios * 10));
+
+      return { pontos, icc, ibm, criteriosCumpridos };
+    }
+
+    function renderizarTudo() {
+      const sel1 = document.getElementById('areaSelect');
+      const sel2 = document.getElementById('guardiaoAreaSelect');
+      const areaSelecionadaAntes = sel1.value;
+
+      sel1.innerHTML = '';
+      sel2.innerHTML = '';
+
+      const tbodyAreas = document.getElementById('tabelaAreas');
+      const tbodyConfig = document.getElementById('tabelaConfig');
+      tbodyAreas.innerHTML = '';
+      tbodyConfig.innerHTML = '';
+
+      let totalPontosGeral = 0;
+      let somaPercMetasSetores = 0;
+      let somaIccGeral = 0;
+      let somaIbmGeral = 0;
+
+      appData.areas.forEach((a, idx) => {
+        sel1.innerHTML += `<option value="${a.nome}">${a.nome}</option>`;
+        sel2.innerHTML += `<option value="${a.nome}">${a.nome}</option>`;
+
+        const calc = calcularIndicadoresSetor(a.nome);
+        totalPontosGeral += calc.pontos;
+        somaIccGeral += calc.icc;
+        somaIbmGeral += calc.ibm;
+
+        let percMetaSetor = a.metaPts > 0 ? Math.round((calc.pontos / a.metaPts) * 100) : 0;
+        if (percMetaSetor < 0) percMetaSetor = 0;
+        if (percMetaSetor > 100) percMetaSetor = 100;
+        somaPercMetasSetores += percMetaSetor;
+
+        // Certificação conforme Pág. 13 (100% critérios + ICC > 93%)
+        let cert = 'Não Elegível';
+        if (calc.criteriosCumpridos === 6 && calc.icc > 93) {
+          if (a.meses >= 24) cert = '💎 Diamante (24m)';
+          else if (a.meses >= 12) cert = '🥇 Ouro (12m)';
+          else if (a.meses >= 6) cert = '🥈 Prata (6m)';
+          else if (a.meses >= 3) cert = '🥉 Bronze (3m)';
+          else cert = `Elegível (${a.meses}/3m)`;
+        }
+
+        let badgeIcc = calc.icc > 93 ? 'bg-green' : (calc.icc > 0 ? 'bg-yellow' : 'bg-gray');
+        let badgeIbm = 'bg-gray';
+        if (calc.ibm >= 90) badgeIbm = 'bg-green';
+        else if (calc.ibm >= 80) badgeIbm = 'bg-blue';
+        else if (calc.ibm >= 70) badgeIbm = 'bg-yellow';
+        else if (calc.ibm > 0) badgeIbm = 'bg-red';
+
+        const pillsHtml = a.subsetores.map(s => `<span class="sub-pill">${s}</span>`).join('');
+
+        tbodyAreas.innerHTML += `
+          <tr>
+            <td>
+              <strong>${a.nome}</strong>
+              <div style="margin-top:3px;">${pillsHtml}</div>
+            </td>
+            <td><strong>${calc.pontos}</strong> / ${a.metaPts} pts</td>
+            <td>
+              <div class="mini-bar-wrap">
+                <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${percMetaSetor}%; background:#2e7d32;"></div></div>
+                <strong>${percMetaSetor}%</strong>
+              </div>
+            </td>
+            <td><span class="badge ${badgeIcc}">${calc.icc}%</span><br><small style="color:#777;">${calc.criteriosCumpridos}/6 crit.</small></td>
+            <td><span class="badge ${badgeIbm}">${calc.ibm} pts</span></td>
+            <td><span class="badge bg-gray">${cert}</span></td>
+            <td><span class="action-link" onclick="abrirRegistroArea('${a.nome}')">Responder Formulário</span></td>
+          </tr>
+        `;
+
+        tbodyConfig.innerHTML += `
+          <tr>
+            <td><strong>${a.nome}</strong></td>
+            <td><input type="number" id="cfg_meta_${idx}" value="${a.metaPts}" style="width:95px;"></td>
+            <td><input type="number" id="cfg_mes_${idx}" value="${a.meses}" style="width:75px;"></td>
+          </tr>
+        `;
+      });
+
+      if (areaSelecionadaAntes) sel1.value = areaSelecionadaAntes;
+      carregarSubsetores();
+
+      // MÉDIA EXATA CONSOLIDADA DOS 7 SETORES PRINCIPAIS
+      const totalSetores = appData.areas.length || 1;
+      const mediaMetaGeral = Math.round((somaPercMetasSetores / totalSetores) * 10) / 10;
+      const mediaIccGeral = Math.round((somaIccGeral / totalSetores) * 10) / 10;
+      const mediaIbmGeral = Math.round(somaIbmGeral / totalSetores);
+
+      let faixaIbmTexto = 'Aguardando lançamentos (0)';
+      if (totalPontosGeral > 0 || mediaIbmGeral > 0) {
+        if (mediaIbmGeral >= 90) faixaIbmTexto = 'Excelente (90-100)';
+        else if (mediaIbmGeral >= 80) faixaIbmTexto = 'Bom (80-89)';
+        else if (mediaIbmGeral >= 70) faixaIbmTexto = 'Atenção (70-79)';
+        else faixaIbmTexto = 'Crítico (<70)';
+      }
+
+      document.getElementById('cardPontos').innerText = totalPontosGeral;
+      document.getElementById('cardMetaPerc').innerText = `${mediaMetaGeral}% da meta geral (média dos ${totalSetores} setores)`;
+      document.getElementById('cardIcc').innerText = mediaIccGeral + '%';
+      document.getElementById('cardIbm').innerText = mediaIbmGeral;
+      document.getElementById('cardIbmFaixa').innerText = `Faixa: ${faixaIbmTexto}`;
+      document.getElementById('cardGuardioes').innerText = appData.guardioes.length;
+
+      // Histórico e Pendentes
+      const tbodyHist = document.getElementById('tabelaHistorico');
+      const tbodyPend = document.getElementById('tabelaPendentes');
+      tbodyHist.innerHTML = '';
+      tbodyPend.innerHTML = '';
+
+      let countPend = 0;
+
+      if (appData.registros.length === 0) {
+        tbodyHist.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:15px;">Nenhum lançamento registrado ainda.</td></tr>`;
+      }
+
+      appData.registros.forEach(r => {
+        let corPts = r.pts < 0 ? 'bg-red' : 'bg-green';
+        let sinal = r.pts > 0 ? '+' : '';
+        let corStatus = r.status === 'Validado' ? 'bg-green' : (r.status === 'Recusado' ? 'bg-red' : 'bg-yellow');
+
+        tbodyHist.innerHTML += `
+          <tr>
+            <td><strong>${r.id}</strong><br><small>${r.data}</small></td>
+            <td><strong>${r.area}</strong><br><span class="sub-pill">${r.subArea}</span></td>
+            <td>${r.colab}</td>
+            <td><strong>${r.acao}</strong><br><small style="color:#666;">${r.evidencia}</small></td>
+            <td><span class="badge ${corPts}">${sinal}${r.pts}</span></td>
+            <td><span class="badge ${corStatus}">${r.status}</span><br><small style="color:#777;">${r.validadoPor}</small></td>
+          </tr>
+        `;
+
+        if (r.status === 'Pendente') {
+          countPend++;
+          tbodyPend.innerHTML += `
+            <tr>
+              <td><strong>${r.id}</strong><br><small>${r.data}</small></td>
+              <td><strong>${r.area}</strong><br><span class="sub-pill">${r.subArea}</span></td>
+              <td>${r.colab}</td>
+              <td><strong>${r.acao}</strong><br><small>${r.evidencia}</small></td>
+              <td><span class="badge ${corPts}">${sinal}${r.pts}</span></td>
+              <td>
+                <button class="btn-sm bg-green" onclick="validarRegistro('${r.id}', 'Validado')">Aprovar</button>
+                <button class="btn-sm bg-red" onclick="validarRegistro('${r.id}', 'Recusado')">Recusar</button>
+              </td>
+            </tr>
+          `;
+        }
+      });
+
+      document.getElementById('badgePendentes').innerText = countPend;
+      if (countPend === 0) {
+        tbodyPend.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:15px;">Nenhum registro aguardando validação.</td></tr>`;
+      }
+
+      // Guardião Blindado
+      const tbodyGua = document.getElementById('tabelaGuardioes');
+      tbodyGua.innerHTML = '';
+      if (appData.guardioes.length === 0) {
+        tbodyGua.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:15px;">Nenhuma indicação registrada neste trimestre.</td></tr>`;
+      } else {
+        appData.guardioes.forEach(g => {
+          tbodyGua.innerHTML += `
+            <tr>
+              <td>${g.data}</td>
+              <td><strong>${g.area}</strong></td>
+              <td>🏆 <strong>${g.indicado}</strong><br><small>Por: ${g.indicadoPor}</small></td>
+              <td>${g.criterio}</td>
+              <td>${g.justificativa}</td>
+              <td><span class="badge bg-blue">${g.status}</span></td>
+            </tr>
+          `;
+        });
+      }
+    }
+
+    function exportarExcel() {
+      let csv = "\uFEFFID;Data;Setor Principal;Subsetor;Colaborador;Acao;Pontos;Evidencia;Status;Validado Por\n";
+      appData.registros.forEach(r => {
+        csv += `${r.id};${r.data};${r.area};${r.subArea};${r.colab};${r.acao};${r.pts};"${r.evidencia}";${r.status};${r.validadoPor}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Usina_Blindada_Zilor_Relatorio.csv';
+      a.click();
+    }
+  </script>
+</body>
+</html>
