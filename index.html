@@ -190,6 +190,15 @@
     }
     .menu-toggle { font-size: 1.3rem; cursor: pointer; background: none; border: none; color: #333; }
     .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sync-status {
+      font-size: 0.74rem;
+      padding: 4px 8px;
+      border-radius: 3px;
+      background: #e8f5e9;
+      color: #1b5e20;
+      font-weight: 600;
+      border: 1px solid #c8e6c9;
+    }
     .btn-top {
       background: #f4f6f9;
       border: 1px solid #ccc;
@@ -261,6 +270,8 @@
       align-items: center;
       border-top-left-radius: 4px;
       border-top-right-radius: 4px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .q-group-bar {
       background-color: #e8f5e9;
@@ -268,6 +279,21 @@
       padding: 8px 15px;
       font-size: 0.78rem;
       border-bottom: 1px solid #c8e6c9;
+    }
+    .filter-bar {
+      background-color: #f9fafc;
+      padding: 10px 15px;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-bar input, .filter-bar select {
+      width: auto;
+      min-width: 160px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
     }
     .table-responsive { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
@@ -282,9 +308,6 @@
     }
     td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
     tr:hover { background-color: #f4fbf6; }
-
-    .action-link { color: #2e7d32; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .action-link:hover { text-decoration: underline; }
 
     .sub-pill {
       display: inline-block;
@@ -408,8 +431,10 @@
         <header class="topbar">
           <button class="menu-toggle" onclick="toggleMenu()">☰</button>
           <div class="topbar-actions">
+            <span class="sync-status" id="syncStatus">☁️ Sincronizado</span>
+            <button class="btn-top" onclick="carregarDaNuvem(true)" title="Atualizar dados da nuvem">🔄 Atualizar</button>
             <button class="btn-top" onclick="exportarExcel()">📥 Exportar Excel</button>
-            <button class="btn-top admin-only" onclick="zerarTudo()">🔄 Zerar Dados</button>
+            <button class="btn-top admin-only" onclick="zerarTudo()">🗑️ Zerar Dados</button>
             <button class="btn-top btn-logout" onclick="sairSistema()">🚪 Sair</button>
           </div>
         </header>
@@ -481,7 +506,6 @@
                       <th>ICC (%)</th>
                       <th>IBM (0-100)</th>
                       <th>Certificação</th>
-                      <th>Ação</th>
                     </tr>
                   </thead>
                   <tbody id="tabelaAreas"></tbody>
@@ -493,6 +517,18 @@
               <div class="q-box-header">
                 <span>📋 Histórico de Registros e Evidências</span>
               </div>
+              <div class="filter-bar">
+                <select id="filtroSetor" onchange="renderizarTudo()">
+                  <option value="">Todos os Setores</option>
+                </select>
+                <select id="filtroStatus" onchange="renderizarTudo()">
+                  <option value="">Todos os Status</option>
+                  <option value="Validado">Validado</option>
+                  <option value="Pendente">Pendente</option>
+                  <option value="Recusado">Recusado</option>
+                </select>
+                <input type="text" id="filtroBusca" placeholder="Buscar colaborador ou ação..." onkeyup="renderizarTudo()">
+              </div>
               <div class="table-responsive">
                 <table>
                   <thead>
@@ -503,6 +539,7 @@
                       <th>Ação / Evidência</th>
                       <th>Pts</th>
                       <th>Status</th>
+                      <th class="admin-only">Excluir</th>
                     </tr>
                   </thead>
                   <tbody id="tabelaHistorico"></tbody>
@@ -671,6 +708,9 @@
   </div>
 
   <script>
+    // URL DO BANCO FIREBASE REALTIME DATABASE
+    const FIREBASE_URL = "https://usinablindada-default-rtdb.firebaseio.com/usina_blindada.json";
+
     // USUÁRIOS CONFIGURADOS
     const USUARIOS = {
       'vieira_dn': { senhas: ['317916Da.', '317916da.', '317916Da', '317916da'], nome: 'vieira_dn', role: 'admin', labelRole: 'Admin / Coordenação', avatar: 'VD' },
@@ -696,8 +736,13 @@
       guardioes: []
     };
 
-    // Saneamento automático de registros antigos para eliminar qualquer NaN salvo anteriormente
-    if (Array.isArray(appData.registros)) {
+    function sanearDados() {
+      if (!appData.areas || !Array.isArray(appData.areas) || appData.areas.length === 0) {
+        appData.areas = JSON.parse(JSON.stringify(ESTRUTURA_SETORES));
+      }
+      if (!Array.isArray(appData.registros)) appData.registros = [];
+      if (!Array.isArray(appData.guardioes)) appData.guardioes = [];
+
       appData.registros.forEach(r => {
         if (Array.isArray(r.acao)) {
           r.pts = Number(r.acao[1]) || 0;
@@ -709,18 +754,85 @@
       });
     }
 
-    // Carregar usuário salvo automaticamente ao abrir o site
+    sanearDados();
+
+    function atualizarStatusNuvem(texto, corBg, corTexto) {
+      const el = document.getElementById('syncStatus');
+      if (el) {
+        el.innerText = texto;
+        el.style.background = corBg;
+        el.style.color = corTexto;
+      }
+    }
+
+    async function salvarStorage() {
+      sanearDados();
+      localStorage.setItem('usina_blindada_zilor_v4', JSON.stringify(appData));
+      renderizarTudo();
+
+      atualizarStatusNuvem("⏳ Salvando...", "#fff3e0", "#ef6c00");
+      try {
+        const resp = await fetch(FIREBASE_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(appData)
+        });
+        if (resp.ok) {
+          atualizarStatusNuvem("☁️ Sincronizado", "#e8f5e9", "#1b5e20");
+        } else {
+          atualizarStatusNuvem("⚠️ Erro Nuvem", "#ffebee", "#c62828");
+        }
+      } catch (e) {
+        atualizarStatusNuvem("⚠️ Offline (Local)", "#ffebee", "#c62828");
+      }
+    }
+
+    async function carregarDaNuvem(mostrarAviso = false) {
+      if (mostrarAviso) atualizarStatusNuvem("⏳ Buscando...", "#fff3e0", "#ef6c00");
+      try {
+        const resp = await fetch(FIREBASE_URL);
+        if (resp.ok) {
+          const dadosNuvem = await resp.json();
+          if (dadosNuvem && typeof dadosNuvem === 'object') {
+            appData = {
+              areas: dadosNuvem.areas || JSON.parse(JSON.stringify(ESTRUTURA_SETORES)),
+              registros: dadosNuvem.registros || [],
+              guardioes: dadosNuvem.guardioes || []
+            };
+            sanearDados();
+            localStorage.setItem('usina_blindada_zilor_v4', JSON.stringify(appData));
+            renderizarTudo();
+          } else {
+            // Inicializa banco na nuvem se estiver vazio
+            await salvarStorage();
+          }
+          atualizarStatusNuvem("☁️ Sincronizado", "#e8f5e9", "#1b5e20");
+        }
+      } catch (e) {
+        atualizarStatusNuvem("⚠️ Offline (Local)", "#ffebee", "#c62828");
+      }
+    }
+
+    // Ao abrir a página: preenche usuário salvo e restaura sessão se já estava logado
     window.addEventListener('DOMContentLoaded', () => {
       const usuarioSalvo = localStorage.getItem('usina_blindada_usuario_salvo');
       if (usuarioSalvo) {
         document.getElementById('loginUser').value = usuarioSalvo;
       }
+
+      const sessaoAtiva = localStorage.getItem('usina_blindada_sessao_ativa');
+      if (sessaoAtiva && USUARIOS[sessaoAtiva]) {
+        usuarioAtual = USUARIOS[sessaoAtiva];
+        iniciarSessao();
+      }
     });
 
-    function salvarStorage() {
-      localStorage.setItem('usina_blindada_zilor_v4', JSON.stringify(appData));
-      renderizarTudo();
-    }
+    // Sincronização automática em segundo plano a cada 10 segundos
+    setInterval(() => {
+      if (usuarioAtual) {
+        carregarDaNuvem(false);
+      }
+    }, 10000);
 
     function alternarSenha() {
       const inp = document.getElementById('loginPass');
@@ -736,6 +848,7 @@
       if (USUARIOS[user] && USUARIOS[user].senhas.includes(pass)) {
         erro.style.display = 'none';
         localStorage.setItem('usina_blindada_usuario_salvo', user);
+        localStorage.setItem('usina_blindada_sessao_ativa', user);
         usuarioAtual = USUARIOS[user];
         iniciarSessao();
       } else {
@@ -756,10 +869,12 @@
       });
 
       renderizarTudo();
+      carregarDaNuvem(true);
     }
 
     function sairSistema() {
       usuarioAtual = null;
+      localStorage.removeItem('usina_blindada_sessao_ativa');
       const usuarioSalvo = localStorage.getItem('usina_blindada_usuario_salvo') || '';
       document.getElementById('loginUser').value = usuarioSalvo;
       document.getElementById('loginPass').value = '';
@@ -783,12 +898,6 @@
         el.classList.add('active');
       }
       if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
-    }
-
-    function abrirRegistroArea(nomeArea) {
-      mudarAba('registrar');
-      document.getElementById('areaSelect').value = nomeArea;
-      carregarSubsetores();
     }
 
     function carregarSubsetores() {
@@ -849,6 +958,14 @@
       if (reg) {
         reg.status = decisao;
         reg.validadoPor = usuarioAtual.nome;
+        salvarStorage();
+      }
+    }
+
+    function excluirRegistro(id) {
+      if (!usuarioAtual || usuarioAtual.role !== 'admin') return;
+      if (confirm(`Deseja realmente excluir o registro ${id}?`)) {
+        appData.registros = appData.registros.filter(r => r.id !== id);
         salvarStorage();
       }
     }
@@ -939,7 +1056,7 @@
         }
       });
 
-      // 6 Critérios Obrigatórios do ICC (Pág. 8)
+      // 6 Critérios Obrigatórios do ICC
       let criteriosCumpridos = 0;
       if (temDDS) criteriosCumpridos++;
       if (temTrein) criteriosCumpridos++;
@@ -949,7 +1066,7 @@
 
       const icc = Math.round((criteriosCumpridos / 6) * 1000) / 10;
 
-      // 5 Componentes do IBM (0 a 100 - Pág. 12)
+      // 5 Componentes do IBM (0 a 100)
       let ibm = 0;
       if (temDDS) ibm += 20;
       if (temAudit) ibm += 20;
@@ -964,10 +1081,13 @@
     function renderizarTudo() {
       const sel1 = document.getElementById('areaSelect');
       const sel2 = document.getElementById('guardiaoAreaSelect');
+      const selFiltro = document.getElementById('filtroSetor');
       const areaSelecionadaAntes = sel1.value;
+      const filtroSetorAntes = selFiltro ? selFiltro.value : '';
 
       sel1.innerHTML = '';
       sel2.innerHTML = '';
+      if (selFiltro) selFiltro.innerHTML = '<option value="">Todos os Setores</option>';
 
       const tbodyAreas = document.getElementById('tabelaAreas');
       const tbodyConfig = document.getElementById('tabelaConfig');
@@ -982,6 +1102,7 @@
       appData.areas.forEach((a, idx) => {
         sel1.innerHTML += `<option value="${a.nome}">${a.nome}</option>`;
         sel2.innerHTML += `<option value="${a.nome}">${a.nome}</option>`;
+        if (selFiltro) selFiltro.innerHTML += `<option value="${a.nome}">${a.nome}</option>`;
 
         const calc = calcularIndicadoresSetor(a.nome);
         totalPontosGeral += calc.pontos;
@@ -994,7 +1115,7 @@
         if (percMetaSetor > 100) percMetaSetor = 100;
         somaPercMetasSetores += percMetaSetor;
 
-        // Certificação conforme Pág. 13 (100% critérios + ICC > 93%)
+        // Certificação
         let cert = 'Não Elegível';
         if (calc.criteriosCumpridos === 6 && calc.icc > 93) {
           if (a.meses >= 24) cert = '💎 Diamante (24m)';
@@ -1029,7 +1150,6 @@
             <td><span class="badge ${badgeIcc}">${calc.icc}%</span><br><small style="color:#777;">${calc.criteriosCumpridos}/6 crit.</small></td>
             <td><span class="badge ${badgeIbm}">${calc.ibm} pts</span></td>
             <td><span class="badge bg-gray">${cert}</span></td>
-            <td><span class="action-link" onclick="abrirRegistroArea('${a.nome}')">Responder Formulário</span></td>
           </tr>
         `;
 
@@ -1043,6 +1163,7 @@
       });
 
       if (areaSelecionadaAntes) sel1.value = areaSelecionadaAntes;
+      if (selFiltro && filtroSetorAntes) selFiltro.value = filtroSetorAntes;
       carregarSubsetores();
 
       // MÉDIA EXATA CONSOLIDADA DOS 7 SETORES PRINCIPAIS
@@ -1072,11 +1193,13 @@
       tbodyHist.innerHTML = '';
       tbodyPend.innerHTML = '';
 
-      let countPend = 0;
+      const fSetor = selFiltro ? selFiltro.value : '';
+      const fStatus = document.getElementById('filtroStatus') ? document.getElementById('filtroStatus').value : '';
+      const fBusca = document.getElementById('filtroBusca') ? document.getElementById('filtroBusca').value.trim().toLowerCase() : '';
+      const isAdmin = usuarioAtual && usuarioAtual.role === 'admin';
 
-      if (appData.registros.length === 0) {
-        tbodyHist.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:15px;">Nenhum lançamento registrado ainda.</td></tr>`;
-      }
+      let countPend = 0;
+      let countHistExibidos = 0;
 
       appData.registros.forEach(r => {
         const ptsNum = Number(r.pts) || 0;
@@ -1084,16 +1207,29 @@
         let sinal = ptsNum > 0 ? '+' : '';
         let corStatus = r.status === 'Validado' ? 'bg-green' : (r.status === 'Recusado' ? 'bg-red' : 'bg-yellow');
 
-        tbodyHist.innerHTML += `
-          <tr>
-            <td><strong>${r.id}</strong><br><small>${r.data}</small></td>
-            <td><strong>${r.area}</strong><br><span class="sub-pill">${r.subArea}</span></td>
-            <td>${r.colab}</td>
-            <td><strong>${r.acao}</strong><br><small style="color:#666;">${r.evidencia}</small></td>
-            <td><span class="badge ${corPts}">${sinal}${ptsNum}</span></td>
-            <td><span class="badge ${corStatus}">${r.status}</span><br><small style="color:#777;">${r.validadoPor}</small></td>
-          </tr>
-        `;
+        // Aplica filtros no histórico
+        const bateSetor = !fSetor || r.area === fSetor;
+        const bateStatus = !fStatus || r.status === fStatus;
+        const bateBusca = !fBusca || (r.colab + ' ' + r.acao + ' ' + r.evidencia + ' ' + r.subArea).toLowerCase().includes(fBusca);
+
+        if (bateSetor && bateStatus && bateBusca) {
+          countHistExibidos++;
+          const tdExcluir = isAdmin
+            ? `<td><button class="btn-sm bg-red" onclick="excluirRegistro('${r.id}')" title="Excluir registro">🗑️</button></td>`
+            : '';
+
+          tbodyHist.innerHTML += `
+            <tr>
+              <td><strong>${r.id}</strong><br><small>${r.data}</small></td>
+              <td><strong>${r.area}</strong><br><span class="sub-pill">${r.subArea}</span></td>
+              <td>${r.colab}</td>
+              <td><strong>${r.acao}</strong><br><small style="color:#666;">${r.evidencia}</small></td>
+              <td><span class="badge ${corPts}">${sinal}${ptsNum}</span></td>
+              <td><span class="badge ${corStatus}">${r.status}</span><br><small style="color:#777;">${r.validadoPor}</small></td>
+              ${tdExcluir}
+            </tr>
+          `;
+        }
 
         if (r.status === 'Pendente') {
           countPend++;
@@ -1112,6 +1248,10 @@
           `;
         }
       });
+
+      if (countHistExibidos === 0) {
+        tbodyHist.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:15px;">Nenhum lançamento encontrado.</td></tr>`;
+      }
 
       document.getElementById('badgePendentes').innerText = countPend;
       if (countPend === 0) {
