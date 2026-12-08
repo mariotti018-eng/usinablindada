@@ -1,5 +1,5 @@
 // ================= CONFIGURAÇÃO SUPABASE (100% BANCO E LOGIN) =================
-const PROJETO_SB = "iymqwrhmpilhedtwbzxs";
+const PROJETO_SB = "lymqwrhmpilhedtwbzxs";
 const SUPABASE_URL = "https://" + PROJETO_SB + ".supabase.co";
 const SUPABASE_KEY = "sb_publishable_ZUShxQb8uPdz7WbwBllkdA_NGC2SspO";
 
