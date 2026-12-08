@@ -198,7 +198,7 @@ async function fazerLogin() {
     erro.style.display = 'none';
     localStorage.setItem('usina_blindada_usuario_salvo', userInput);
   } catch (e) {
-    erro.innerText = "Usuário ou senha inválidos.";
+        erro.innerText = `Erro (${e.code || 'auth'}): ${e.message}`;
     erro.style.display = 'block';
   } finally {
     btn.innerText = "Entrar no Sistema";
