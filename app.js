@@ -734,6 +734,7 @@ function filtrarRegistrosPorPeriodo(lista) {
     return true;
   });
 }
+function copiarResumoWhatsApp() {
 
   const aprovados = appData.registros.filter(r => r.status === 'Validado');
   const pendentes = appData.registros.filter(r => r.status === 'Pendente').length;
