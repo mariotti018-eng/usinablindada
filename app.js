@@ -82,7 +82,7 @@ function atualizarStatusNuvem(texto, corBg, corTexto) {
 
 async function obterUrlAutenticada(noEspecifico = null) {
   if (auth.currentUser) {
-    tokenAtual = await auth.currentUser.getIdToken();
+    tokenAtual = await auth.currentUser.getIdToken(false);
   }
   const caminho = noEspecifico ? `${FIREBASE_BASE}/${noEspecifico}.json` : `${FIREBASE_BASE}.json`;
   return tokenAtual ? `${caminho}?auth=${tokenAtual}` : caminho;
@@ -109,10 +109,12 @@ async function salvarStorage(noEspecifico = null) {
     if (resp.ok) {
       atualizarStatusNuvem("☁️ Sincronizado (Seguro)", "#e8f5e9", "#1b5e20");
     } else {
-      atualizarStatusNuvem("⚠️ Acesso Negado", "#ffebee", "#c62828");
+      console.error("Erro HTTP Firebase:", resp.status, await resp.text());
+      atualizarStatusNuvem(`⚠️ Erro ${resp.status}`, "#ffebee", "#c62828");
     }
   } catch (e) {
-    atualizarStatusNuvem("⚠️ Offline (Local)", "#ffebee", "#c62828");
+    console.error("Erro rede Firebase:", e);
+    atualizarStatusNuvem("⚠️ Instabilidade Rede", "#fff3e0", "#ef6c00");
   }
 }
 
@@ -133,19 +135,24 @@ async function carregarDaNuvem(mostrarAviso = false) {
         sanearDados();
         localStorage.setItem('usina_blindada_zilor_v4', JSON.stringify(appData));
         if (usuarioAtual) renderizarTudo();
-      } else {
+      } else if (dadosNuvem === null) {
         await salvarStorage();
       }
       atualizarStatusNuvem("☁️ Sincronizado (Seguro)", "#e8f5e9", "#1b5e20");
+    } else {
+      console.error("Erro HTTP leitura:", resp.status);
+      if (mostrarAviso) atualizarStatusNuvem(`⚠️ Erro ${resp.status}`, "#ffebee", "#c62828");
     }
   } catch (e) {
-    atualizarStatusNuvem("⚠️ Offline (Local)", "#ffebee", "#c62828");
+    console.error("Oscilação leitura:", e);
+    if (mostrarAviso) atualizarStatusNuvem("⚠️ Instabilidade Rede", "#fff3e0", "#ef6c00");
   }
 }
 
 setInterval(() => {
   if (usuarioAtual && auth.currentUser) carregarDaNuvem(false);
 }, 12000);
+
 
 function alternarSenha(idCampo = 'loginPass') {
   const inp = document.getElementById(idCampo);
