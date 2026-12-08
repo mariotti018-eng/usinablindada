@@ -1,11 +1,13 @@
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyBKbP2dpTJwSIPgDJmsV--7_ZHEaLoMTeQ",
-  authDomain: "usinablindada." + "firebaseapp.com",
-  databaseURL: "https://usinablindada-default-rtdb." + "firebaseio.com",
+  apiKey: "AIzaSyBKbP2dpTJwSiPgDJMsV--7_ZHEaLoMTeQ",
+  authDomain: "usinablindada.firebaseapp.com",
+  databaseURL: "https://usinablindada-default-rtdb.firebaseio.com",
   projectId: "usinablindada",
   storageBucket: "usinablindada.firebasestorage.app",
   messagingSenderId: "889973029004",
-  appId: "1:889973029004:web:225dab2c1d9db4060c23a9"
+  appId: "1:889973029004:web:225dab2c1d9db4060c23a9",
+  measurementId: "G-5TRF4KNW9F"
 };
 
 firebase.initializeApp(firebaseConfig);
