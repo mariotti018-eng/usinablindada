@@ -97,6 +97,7 @@
             <button class="btn-top" onclick="exportarExcel()">📥 Exportar Excel</button>
             <!-- Item 2.8: Impressão / PDF Gestão à Vista -->
             <button class="btn-top" onclick="window.print()" title="Imprimir ou Salvar PDF">🖨️ Imprimir / PDF</button>
+            <button class="btn-top" style="background:#e8f5e9; color:#1b5e20; border-color:#a5d6a7;" onclick="copiarResumoWhatsApp()">📲 Resumo WhatsApp</button>
             <button class="btn-top admin-only" onclick="zerarTudo()">🗑️ Zerar Dados</button>
             <button class="btn-top btn-logout" onclick="sairSistema()">🚪 Sair</button>
           </div>
@@ -105,6 +106,15 @@
         <div class="content">
           <h1 class="page-title" id="tituloPagina">Time Line — Manutenção Automotiva</h1>
           <p class="page-sub">Cálculo Automático: Pontos, Meta (%), ICC (>93%) e IBM (0 a 100) consolidados nos 7 Setores Principais</p>
+      <div class="filter-bar" style="margin-bottom: 16px; border-radius: 4px; border: 1px solid #d2d6de;">
+        <strong style="font-size:0.82rem; color:#1f2d27;">📅 Período de Análise:</strong>
+        <select id="filtroPeriodoDashboard" onchange="renderizarTudo()">
+          <option value="todos">Todos os Períodos (Acumulado)</option>
+          <option value="mes_atual">Mês Atual</option>
+          <option value="mes_anterior">Mês Anterior</option>
+          <option value="semana">Últimos 7 Dias</option>
+        </select>
+      </div>
 
           <!-- 4 CARDS RESUMO -->
           <div class="q-cards">
@@ -496,7 +506,7 @@
     document.write('<scr' + 'ipt src="' + fbBase + '/firebase-auth-compat.js"><' + '/script>');
   </script>
 
-    <script src="./app.js?v=9"></script>
+    <script src="./app.js?v=10"></script>
 </body>
 </html>
 

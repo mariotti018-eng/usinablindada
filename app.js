@@ -574,7 +574,7 @@ function zerarTudo() {
 }
 
 function calcularIndicadoresSetor(nomeSetor) {
-  const regsValidados = appData.registros.filter(r => r.area === nomeSetor && r.status === 'Validado');
+  const regsValidados = filtrarRegistrosPorPeriodo(appData.registros).filter(r => r.area === nomeSetor && r.status === 'Validado');
   if (regsValidados.length === 0) {
     return { pontos: 0, icc: 0, ibm: 0, criteriosCumpridos: 0 };
   }
@@ -676,6 +676,7 @@ function renderizarTop5() {
 
   const mapa = {};
   appData.registros.forEach(r => {
+ filtrarRegistrosPorPeriodo(appData.registros).forEach(r => {
     if (r.status === 'Validado' && (Number(r.pts) || 0) > 0) {
       const chave = (r.drt && String(r.drt).trim()) ? String(r.drt).trim() : r.colab.trim().toLowerCase();
       if (!mapa[chave]) {
@@ -702,6 +703,65 @@ function renderizarTop5() {
         <td><span class="badge bg-green">+${item.pts}</span></td>
       </tr>
     `;
+  });
+}
+function filtrarRegistrosPorPeriodo(lista) {
+  const sel = document.getElementById('filtroPeriodoDashboard');
+  const periodo = sel ? sel.value : 'todos';
+  if (periodo === 'todos') return lista;
+
+  const hoje = new Date();
+  const mesAtual = hoje.getMonth();
+  const anoAtual = hoje.getFullYear();
+
+  return lista.filter(r => {
+    if (!r.data) return false;
+    const partes = r.data.split('/');
+    if (partes.length !== 3) return false;
+    const dataReg = new Date(Number(partes[2]), Number(partes[1]) - 1, Number(partes[0]));
+
+    if (periodo === 'mes_atual') {
+      return dataReg.getMonth() === mesAtual && dataReg.getFullYear() === anoAtual;
+    }
+    if (periodo === 'mes_anterior') {
+      const mesAnt = mesAtual === 0 ? 11 : mesAtual - 1;
+      const anoAnt = mesAtual === 0 ? anoAtual - 1 : anoAtual;
+      return dataReg.getMonth() === mesAnt && dataReg.getFullYear() === anoAnt;
+    }
+    if (periodo === 'semana') {
+      const diffDias = (hoje - dataReg) / (1000 * 60 * 60 * 24);
+      return diffDias >= 0 && diffDias <= 7;
+    }
+    return true;
+  });
+}
+
+  const aprovados = appData.registros.filter(r => r.status === 'Validado');
+  const pendentes = appData.registros.filter(r => r.status === 'Pendente').length;
+  const totalPts = aprovados.reduce((acc, r) => acc + (Number(r.pts) || 0), 0);
+
+  let liderNome = 'Nenhum';
+  let liderPts = 0;
+  appData.areas.forEach(a => {
+    const ptsSetor = aprovados.filter(r => r.area === a.nome).reduce((s, r) => s + (Number(r.pts) || 0), 0);
+    if (ptsSetor > liderPts) {
+      liderPts = ptsSetor;
+      liderNome = a.nome;
+    }
+  });
+
+  const hojeStr = new Date().toLocaleDateString('pt-BR');
+  const texto = `🛡️ *BOLETIM USINA BLINDADA - ZILOR* (${hojeStr})\n\n` +
+    `✅ *Pontuação Validada:* ${totalPts} pts\n` +
+    `🏆 *Setor Líder:* ${liderNome} (${liderPts} pts)\n` +
+    `⏳ *Aguardando Validação:* ${pendentes} ação(ões)\n\n` +
+    `🔗 Acesse o painel: https://mariotti018-eng.` + `github.io/usinablindada`;
+
+
+  navigator.clipboard.writeText(texto).then(() => {
+    alert("✅ Resumo copiado! Agora é só colar (Ctrl+V) no grupo do WhatsApp.");
+  }).catch(() => {
+    prompt("Copie o resumo abaixo:", texto);
   });
 }
 
