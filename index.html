@@ -968,20 +968,276 @@ if (!colab || !drt || !evidencia) { alert("Preencha o nome do colaborador, o DRT
         });
       }
     }
+     function exportarExcel() {
+      const totalSetores = appData.areas.length || 1;
+      let totalPontosGeral = 0;
+      let totalMetaGeral = 0;
+      let somaPercMetas = 0;
+      let somaIcc = 0;
+      let somaIbm = 0;
+      let totalValidadosGeral = 0;
+      let totalPendentesGeral = 0;
 
-    function exportarExcel() {
-      let csv = "\uFEFFID;Data;Setor Principal;Subsetor;Colaborador;Acao;Pontos;Evidencia;Tem Prova;Status;Validado Por\n";
-      appData.registros.forEach(r => {
-        const temProva = r.provaData ? 'Sim' : 'Nao';
-        csv += `${r.id};${r.data};${r.area};${r.subArea};${r.colab};${r.acao};${Number(r.pts) || 0};"${r.evidencia}";${temProva};${r.status};${r.validadoPor}\n`;
+      const linhasSetores = [];
+      const labelsGrafico = [];
+      const valoresGrafico = [];
+
+      appData.areas.forEach(a => {
+        const calc = calcularIndicadoresSetor(a.nome);
+        const regsSetor = appData.registros.filter(r => r.area === a.nome);
+        const qtdValidados = regsSetor.filter(r => r.status === 'Validado').length;
+        const qtdPendentes = regsSetor.filter(r => r.status === 'Pendente').length;
+
+        const metaPts = Number(a.metaPts) || 0;
+        const percMetaReal = metaPts > 0 ? Math.round((calc.pontos / metaPts) * 1000) / 10 : 0;
+        const percMetaBarra = Math.max(0, Math.min(100, percMetaReal));
+
+        totalPontosGeral += calc.pontos;
+        totalMetaGeral += metaPts;
+        somaPercMetas += percMetaBarra;
+        somaIcc += calc.icc;
+        somaIbm += calc.ibm;
+        totalValidadosGeral += qtdValidados;
+        totalPendentesGeral += qtdPendentes;
+
+        labelsGrafico.push(a.nome);
+        valoresGrafico.push(percMetaBarra);
+
+        let faixaIbm = 'Aguardando';
+        if (calc.ibm >= 90) faixaIbm = 'Excelente';
+        else if (calc.ibm >= 80) faixaIbm = 'Bom';
+        else if (calc.ibm >= 70) faixaIbm = 'Atenção';
+        else if (calc.ibm > 0) faixaIbm = 'Crítico';
+
+        let cert = 'Não Elegível';
+        const atingiuMeta = metaPts > 0 && calc.pontos >= metaPts;
+        if (atingiuMeta && calc.criteriosCumpridos === 6 && calc.icc > 93) {
+          const m = Math.max(1, Number(a.meses) || 1);
+          if (m >= 24) cert = 'Diamante (24m)';
+          else if (m >= 12) cert = 'Ouro (12m)';
+          else if (m >= 6) cert = 'Prata (6m)';
+          else if (m >= 3) cert = 'Bronze (3m)';
+          else cert = `Em Curso (${m}/3m)`;
+        }
+
+        linhasSetores.push({
+          nome: a.nome,
+          qtdValidados,
+          qtdPendentes,
+          pontos: calc.pontos,
+          metaPts,
+          progresso: percMetaReal.toFixed(1).replace('.', ',') + '%',
+          icc: calc.icc.toFixed(1).replace('.', ',') + '%',
+          iccNum: calc.icc,
+          ibm: calc.ibm,
+          faixaIbm,
+          cert
+        });
       });
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+
+      const mediaMetaGeral = (somaPercMetas / totalSetores).toFixed(1).replace('.', ',') + '%';
+      const mediaIccGeral = (somaIcc / totalSetores).toFixed(1).replace('.', ',') + '%';
+      const mediaIbmGeral = Math.round(somaIbm / totalSetores);
+      let faixaIbmGeral = 'Aguardando';
+      if (mediaIbmGeral >= 90) faixaIbmGeral = 'Excelente';
+      else if (mediaIbmGeral >= 80) faixaIbmGeral = 'Bom';
+      else if (mediaIbmGeral >= 70) faixaIbmGeral = 'Atenção';
+      else if (mediaIbmGeral > 0) faixaIbmGeral = 'Crítico';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 860;
+      canvas.height = 300;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#1f2d27';
+      ctx.font = 'bold 18px Segoe UI, Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('Progresso da Meta por Setor (%)', canvas.width / 2, 30);
+
+      const margemEsq = 60, margemDir = 30, margemTopo = 55, margemBase = 65;
+      const areaW = canvas.width - margemEsq - margemDir;
+      const areaH = canvas.height - margemTopo - margemBase;
+
+      ctx.strokeStyle = '#e0e0e0';
+      ctx.lineWidth = 1;
+      ctx.font = '11px Arial';
+      ctx.fillStyle = '#666';
+      ctx.textAlign = 'right';
+
+      for (let i = 0; i <= 5; i++) {
+        const val = i * 20;
+        const y = margemTopo + areaH - (areaH * (val / 100));
+        ctx.beginPath();
+        ctx.moveTo(margemEsq, y);
+        ctx.lineTo(margemEsq + areaW, y);
+        ctx.stroke();
+        ctx.fillText(val + '%', margemEsq - 8, y + 4);
+      }
+
+      const colW = areaW / labelsGrafico.length;
+      labelsGrafico.forEach((lbl, idx) => {
+        const val = valoresGrafico[idx];
+        const barW = Math.min(48, colW * 0.52);
+        const barH = (val / 100) * areaH;
+        const x = margemEsq + idx * colW + (colW - barW) / 2;
+        const y = margemTopo + areaH - barH;
+
+        ctx.fillStyle = '#2e7d32';
+        ctx.fillRect(x, y, barW, barH);
+
+        ctx.fillStyle = '#1f2d27';
+        ctx.font = 'bold 11px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(val.toFixed(1).replace('.', ',') + '%', x + barW / 2, y - 6);
+
+        ctx.fillStyle = '#333';
+        ctx.font = '10px Arial';
+        const nomeCurto = lbl.length > 13 ? lbl.substring(0, 12) + '.' : lbl;
+        ctx.fillText(nomeCurto, x + barW / 2, margemTopo + areaH + 18);
+      });
+
+      const graficoBase64 = canvas.toDataURL('image/png');
+
+      let htmlExcel = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">
+      <head>
+        <meta charset="UTF-8">
+        <style>
+          body { font-family: 'Segoe UI', Arial, sans-serif; }
+          table { border-collapse: collapse; width: 100%; }
+          .banner-titulo { background-color: #141f1a; color: #ffffff; font-size: 16pt; font-weight: bold; padding: 12px; border: 1px solid #141f1a; }
+          .banner-sub { background-color: #1f2d27; color: #a5d6a7; font-size: 9pt; font-style: italic; padding: 6px 12px; border: 1px solid #1f2d27; }
+          .card-top { background-color: #f4f6f9; color: #555555; font-size: 8pt; font-weight: bold; text-align: center; border: 1px solid #cccccc; padding: 6px; }
+          .card-val { background-color: #ffffff; color: #1f2d27; font-size: 15pt; font-weight: bold; text-align: center; border-left: 1px solid #cccccc; border-right: 1px solid #cccccc; padding: 8px; }
+          .card-sub { background-color: #ffffff; color: #777777; font-size: 8pt; font-style: italic; text-align: center; border-left: 1px solid #cccccc; border-right: 1px solid #cccccc; border-bottom: 1px solid #cccccc; padding: 4px; }
+          .sec-header { background-color: #2e7d32; color: #ffffff; font-size: 10pt; font-weight: bold; padding: 8px 10px; border: 1px solid #1b5e20; }
+          .th-dark { background-color: #1f2d27; color: #ffffff; font-size: 9pt; font-weight: bold; text-align: center; padding: 7px; border: 1px solid #141f1a; }
+          .td-cell { font-size: 9pt; padding: 6px 8px; border: 1px solid #d9d9d9; text-align: center; }
+          .td-left { font-size: 9pt; padding: 6px 8px; border: 1px solid #d9d9d9; text-align: left; }
+          .tr-total { background-color: #e8f5e9; font-weight: bold; color: #1b5e20; }
+        </style>
+      </head>
+      <body>
+        <table>
+          <tr><td colspan="10" class="banner-titulo">USINA BLINDADA — MANUTENÇÃO AUTOMOTIVA (ZILOR)</td></tr>
+          <tr><td colspan="10" class="banner-sub">Programa de Segurança, Prevenção e Reconhecimento | Painel Executivo de Gestão (${new Date().toLocaleDateString('pt-BR')})</td></tr>
+          <tr><td colspan="10" style="height:10px;"></td></tr>
+
+          <tr>
+            <td colspan="2" class="card-top">PONTUAÇÃO VALIDADA</td>
+            <td colspan="2" class="card-top">META COLETIVA (%)</td>
+            <td colspan="2" class="card-top">ICC MÉDIO (META >93%)</td>
+            <td colspan="2" class="card-top">NOTA MÉDIA IBM (0-100)</td>
+            <td colspan="2" class="card-top">INDICAÇÕES GUARDIÃO</td>
+          </tr>
+          <tr>
+            <td colspan="2" class="card-val">${totalPontosGeral}</td>
+            <td colspan="2" class="card-val">${mediaMetaGeral}</td>
+            <td colspan="2" class="card-val">${mediaIccGeral}</td>
+            <td colspan="2" class="card-val">${mediaIbmGeral}</td>
+            <td colspan="2" class="card-val">${appData.guardioes.length}</td>
+          </tr>
+          <tr>
+            <td colspan="2" class="card-sub">Pontos aprovados pela coordenação</td>
+            <td colspan="2" class="card-sub">Acumulado vs. Meta dos setores</td>
+            <td colspan="2" class="card-sub">Requisito elegibilidade > 93%</td>
+            <td colspan="2" class="card-sub">Índice de Blindagem Manutenção</td>
+            <td colspan="2" class="card-sub">Reconhecimento simbólico individual</td>
+          </tr>
+          <tr><td colspan="10" style="height:12px;"></td></tr>
+
+          <tr><td colspan="10" class="sec-header">DESEMPENHO POR SETOR DA MANUTENÇÃO AUTOMOTIVA (PONTUAÇÃO, ICC, IBM E CERTIFICAÇÃO)</td></tr>
+          <tr>
+            <th class="th-dark" style="text-align:left;">Setor Principal</th>
+            <th class="th-dark">Ações Validadas</th>
+            <th class="th-dark">Pendentes</th>
+            <th class="th-dark">Pontos Válidos</th>
+            <th class="th-dark">Meta Pontos</th>
+            <th class="th-dark">Progresso (%)</th>
+            <th class="th-dark">ICC (%)</th>
+            <th class="th-dark">Nota IBM</th>
+            <th class="th-dark">Faixa IBM</th>
+            <th class="th-dark">Nível Certificação</th>
+          </tr>`;
+
+      linhasSetores.forEach(s => {
+        const corIcc = s.iccNum > 93 ? '#2e7d32' : (s.iccNum > 0 ? '#c62828' : '#555555');
+        htmlExcel += `
+          <tr>
+            <td class="td-left"><strong>${s.nome}</strong></td>
+            <td class="td-cell">${s.qtdValidados}</td>
+            <td class="td-cell">${s.qtdPendentes}</td>
+            <td class="td-cell"><strong>${s.pontos}</strong></td>
+            <td class="td-cell">${s.metaPts}</td>
+            <td class="td-cell">${s.progresso}</td>
+            <td class="td-cell" style="color:${corIcc}; font-weight:bold;">${s.icc}</td>
+            <td class="td-cell"><strong>${s.ibm}</strong></td>
+            <td class="td-cell">${s.faixaIbm}</td>
+            <td class="td-cell">${s.cert}</td>
+          </tr>`;
+      });
+      htmlExcel += `
+          <tr class="tr-total">
+            <td class="td-left">TOTAL / MÉDIA MANUTENÇÃO AUTOMOTIVA</td>
+            <td class="td-cell">${totalValidadosGeral}</td>
+            <td class="td-cell">${totalPendentesGeral}</td>
+            <td class="td-cell">${totalPontosGeral}</td>
+            <td class="td-cell">${totalMetaGeral}</td>
+            <td class="td-cell">${mediaMetaGeral}</td>
+            <td class="td-cell">${mediaIccGeral}</td>
+            <td class="td-cell">${mediaIbmGeral}</td>
+            <td class="td-cell">${faixaIbmGeral}</td>
+            <td class="td-cell">-</td>
+          </tr>
+          <tr><td colspan="10" style="height:15px;"></td></tr>
+          <tr><td colspan="10" style="text-align:center;"><img src="${graficoBase64}" width="780" height="270" /></td></tr>
+          <tr><td colspan="10" style="height:15px;"></td></tr>
+
+          <tr><td colspan="10" class="sec-header">HISTÓRICO DETALHADO DE REGISTROS E EVIDÊNCIAS</td></tr>
+          <tr>
+            <th class="th-dark">ID / Data</th>
+            <th class="th-dark">Setor Principal</th>
+            <th class="th-dark">Subsetor</th>
+            <th class="th-dark">Colaborador</th>
+            <th class="th-dark">DRT</th>
+            <th class="th-dark">Ação</th>
+            <th class="th-dark">Evidência</th>
+            <th class="th-dark">Pontos</th>
+            <th class="th-dark">Status</th>
+            <th class="th-dark">Validado Por</th>
+          </tr>`;
+
+      appData.registros.forEach(r => {
+        const ptsNum = Number(r.pts) || 0;
+        const corStatus = r.status === 'Validado' ? '#2e7d32' : (r.status === 'Recusado' ? '#c62828' : '#ef6c00');
+        htmlExcel += `
+          <tr>
+            <td class="td-cell">${r.id} (${r.data})</td>
+            <td class="td-cell">${r.area}</td>
+            <td class="td-cell">${r.subArea}</td>
+            <td class="td-left">${r.colab}</td>
+            <td class="td-cell"><strong>${r.drt || '-'}</strong></td>
+            <td class="td-left">${r.acao}</td>
+            <td class="td-left">${r.evidencia}</td>
+            <td class="td-cell"><strong>${ptsNum > 0 ? '+' + ptsNum : ptsNum}</strong></td>
+            <td class="td-cell" style="color:${corStatus}; font-weight:bold;">${r.status}</td>
+            <td class="td-cell">${r.validadoPor}</td>
+          </tr>`;
+      });
+
+      htmlExcel += `</table></body></html>`;
+
+      const blob = new Blob(['\uFEFF', htmlExcel], { type: 'application/vnd.ms-excel;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Usina_Blindada_Zilor_Relatorio.csv';
+      a.download = `Usina_Blindada_Zilor_Painel_${new Date().toISOString().slice(0,10)}.xls`;
       a.click();
     }
+   
   </script>
 </body>
 </html>
