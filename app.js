@@ -13,7 +13,7 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 
-const FIREBASE_BASE = "https://usinablindada-default-rtdb.firebaseio" + ".com/usina_blindada";
+const FIREBASE_BASE = firebaseConfig.databaseURL + "/usina_blindada";
 
 const ADMINS_EMAILS = [
   "vieira_dn@zilor.com.br"
