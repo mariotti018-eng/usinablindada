@@ -1,11 +1,24 @@
-const FIREBASE_URL = "https://usinablindada-default-rtdb.firebaseio.com/usina_blindada.json";
-
-const USUARIOS_PADRAO = {
-  'vieira_dn': { senhas: ['317916Da.', '317916da.', '317916Da', '317916da'], nome: 'vieira_dn', role: 'admin', labelRole: 'Admin / Coordenação', avatar: 'VD', protegido: true },
-  'alves_sn': { senhas: ['12345678'], nome: 'alves_sn', role: 'lider', labelRole: 'Liderança / Operação', avatar: 'AS', protegido: true }
+const firebaseConfig = {
+  apiKey: "AIzaSyBKbP2dpTJwSIPgDJmsV--7_ZHEaLoMTeQ",
+  authDomain: "usinablindada." + "firebaseapp.com",
+  databaseURL: "https://usinablindada-default-rtdb." + "firebaseio.com",
+  projectId: "usinablindada",
+  storageBucket: "usinablindada.firebasestorage.app",
+  messagingSenderId: "889973029004",
+  appId: "1:889973029004:web:225dab2c1d9db4060c23a9"
 };
 
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+const FIREBASE_BASE = "https://usinablindada-default-rtdb.firebaseio" + ".com/usina_blindada";
+
+const ADMINS_EMAILS = [
+  "vieira_dn@zilor.com.br"
+];
+
 let usuarioAtual = null;
+let tokenAtual = null;
 let anexoAtualBase64 = null;
 let anexoAtualTipo = null;
 let anexoAtualNome = null;
@@ -23,11 +36,9 @@ const ESTRUTURA_SETORES = [
 let appData = JSON.parse(localStorage.getItem('usina_blindada_zilor_v4')) || {
   areas: JSON.parse(JSON.stringify(ESTRUTURA_SETORES)),
   registros: [],
-  guardioes: [],
-  usuariosCustom: {}
+  guardioes: []
 };
 
-// Item 3.2: Proteção contra quebra de layout/injeção de código (XSS)
 function escaparHTML(texto) {
   if (texto === null || texto === undefined) return '';
   return String(texto)
@@ -44,7 +55,6 @@ function sanearDados() {
   }
   if (!Array.isArray(appData.registros)) appData.registros = [];
   if (!Array.isArray(appData.guardioes)) appData.guardioes = [];
-  if (!appData.usuariosCustom || typeof appData.usuariosCustom !== 'object') appData.usuariosCustom = {};
 
   appData.registros.forEach(r => {
     if (Array.isArray(r.acao)) {
@@ -59,10 +69,6 @@ function sanearDados() {
 
 sanearDados();
 
-function obterTodosUsuarios() {
-  return { ...USUARIOS_PADRAO, ...appData.usuariosCustom };
-}
-
 function atualizarStatusNuvem(texto, corBg, corTexto) {
   const el = document.getElementById('syncStatus');
   if (el) {
@@ -72,33 +78,36 @@ function atualizarStatusNuvem(texto, corBg, corTexto) {
   }
 }
 
-// Item 3.1: Gravação otimizada via PATCH por nó (evita sobrescrever todo o banco à toa)
+async function obterUrlAutenticada(noEspecifico = null) {
+  if (auth.currentUser) {
+    tokenAtual = await auth.currentUser.getIdToken();
+  }
+  const caminho = noEspecifico ? `${FIREBASE_BASE}/${noEspecifico}.json` : `${FIREBASE_BASE}.json`;
+  return tokenAtual ? `${caminho}?auth=${tokenAtual}` : caminho;
+}
+
 async function salvarStorage(noEspecifico = null) {
   sanearDados();
   localStorage.setItem('usina_blindada_zilor_v4', JSON.stringify(appData));
   renderizarTudo();
 
+  if (!auth.currentUser) return;
+
   atualizarStatusNuvem("⏳ Salvando...", "#fff3e0", "#ef6c00");
   try {
-    let urlAlvo = FIREBASE_URL;
-    let metodo = 'PUT';
-    let payload = appData;
-
-    if (noEspecifico && FIREBASE_URL.endsWith('.json')) {
-      urlAlvo = FIREBASE_URL.replace(/\.json$/, `/${noEspecifico}.json`);
-      payload = appData[noEspecifico];
-    }
+    const urlAlvo = await obterUrlAutenticada(noEspecifico);
+    const payload = noEspecifico ? appData[noEspecifico] : appData;
 
     const resp = await fetch(urlAlvo, {
-      method: metodo,
+      method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
 
     if (resp.ok) {
-      atualizarStatusNuvem("☁️ Sincronizado", "#e8f5e9", "#1b5e20");
+      atualizarStatusNuvem("☁️ Sincronizado (Seguro)", "#e8f5e9", "#1b5e20");
     } else {
-      atualizarStatusNuvem("⚠️ Erro Nuvem", "#ffebee", "#c62828");
+      atualizarStatusNuvem("⚠️ Acesso Negado", "#ffebee", "#c62828");
     }
   } catch (e) {
     atualizarStatusNuvem("⚠️ Offline (Local)", "#ffebee", "#c62828");
@@ -106,17 +115,18 @@ async function salvarStorage(noEspecifico = null) {
 }
 
 async function carregarDaNuvem(mostrarAviso = false) {
+  if (!auth.currentUser) return;
   if (mostrarAviso) atualizarStatusNuvem("⏳ Buscando...", "#fff3e0", "#ef6c00");
   try {
-    const resp = await fetch(FIREBASE_URL);
+    const urlAlvo = await obterUrlAutenticada();
+    const resp = await fetch(urlAlvo);
     if (resp.ok) {
       const dadosNuvem = await resp.json();
       if (dadosNuvem && typeof dadosNuvem === 'object') {
         appData = {
           areas: dadosNuvem.areas || JSON.parse(JSON.stringify(ESTRUTURA_SETORES)),
           registros: dadosNuvem.registros || [],
-          guardioes: dadosNuvem.guardioes || [],
-          usuariosCustom: dadosNuvem.usuariosCustom || {}
+          guardioes: dadosNuvem.guardioes || []
         };
         sanearDados();
         localStorage.setItem('usina_blindada_zilor_v4', JSON.stringify(appData));
@@ -124,30 +134,15 @@ async function carregarDaNuvem(mostrarAviso = false) {
       } else {
         await salvarStorage();
       }
-      atualizarStatusNuvem("☁️ Sincronizado", "#e8f5e9", "#1b5e20");
+      atualizarStatusNuvem("☁️ Sincronizado (Seguro)", "#e8f5e9", "#1b5e20");
     }
   } catch (e) {
     atualizarStatusNuvem("⚠️ Offline (Local)", "#ffebee", "#c62828");
   }
 }
 
-window.addEventListener('DOMContentLoaded', async () => {
-  await carregarDaNuvem(false);
-
-  const usuarioSalvo = localStorage.getItem('usina_blindada_usuario_salvo');
-  const loginInput = document.getElementById('loginUser');
-  if (usuarioSalvo && loginInput) loginInput.value = usuarioSalvo;
-
-  const sessaoAtiva = localStorage.getItem('usina_blindada_sessao_ativa');
-  const todosUsers = obterTodosUsuarios();
-  if (sessaoAtiva && todosUsers[sessaoAtiva]) {
-    usuarioAtual = todosUsers[sessaoAtiva];
-    iniciarSessao();
-  }
-});
-
 setInterval(() => {
-  if (usuarioAtual) carregarDaNuvem(false);
+  if (usuarioAtual && auth.currentUser) carregarDaNuvem(false);
 }, 12000);
 
 function alternarSenha(idCampo = 'loginPass') {
@@ -155,25 +150,59 @@ function alternarSenha(idCampo = 'loginPass') {
   if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
 }
 
-async function fazerLogin() {
-  const user = document.getElementById('loginUser').value.trim().toLowerCase();
-  const pass = document.getElementById('loginPass').value.trim();
-  const erro = document.getElementById('loginErro');
+auth.onAuthStateChanged(async (user) => {
+  if (user) {
+    tokenAtual = await user.getIdToken();
+    const email = user.email.toLowerCase();
+    const nomeCurto = email.split('@')[0];
+    const isAdmin = ADMINS_EMAILS.includes(email);
 
-  let todosUsers = obterTodosUsuarios();
-  if (!todosUsers[user]) {
-    await carregarDaNuvem(false);
-    todosUsers = obterTodosUsuarios();
-  }
-
-  if (todosUsers[user] && todosUsers[user].senhas.includes(pass)) {
-    erro.style.display = 'none';
-    localStorage.setItem('usina_blindada_usuario_salvo', user);
-    localStorage.setItem('usina_blindada_sessao_ativa', user);
-    usuarioAtual = todosUsers[user];
+    usuarioAtual = {
+      email: email,
+      nome: nomeCurto,
+      role: isAdmin ? 'admin' : 'lider',
+      labelRole: isAdmin ? 'Admin / Coordenação' : 'Liderança / Operação',
+      avatar: nomeCurto.substring(0, 2).toUpperCase()
+    };
     iniciarSessao();
   } else {
+    usuarioAtual = null;
+    tokenAtual = null;
+    const usuarioSalvo = localStorage.getItem('usina_blindada_usuario_salvo');
+    const loginInput = document.getElementById('loginUser');
+    if (usuarioSalvo && loginInput) loginInput.value = usuarioSalvo;
+    document.getElementById('appScreen').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
+});
+
+async function fazerLogin() {
+  let userInput = document.getElementById('loginUser').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPass').value.trim();
+  const erro = document.getElementById('loginErro');
+  const btn = document.getElementById('btnEntrar');
+
+  if (!userInput || !pass) {
+    erro.innerText = "Preencha o usuário e a senha.";
     erro.style.display = 'block';
+    return;
+  }
+
+  const emailLogin = userInput.includes('@') ? userInput : `${userInput}@zilor.com.br`;
+
+  btn.innerText = "Autenticando...";
+  btn.disabled = true;
+
+  try {
+    await auth.signInWithEmailAndPassword(emailLogin, pass);
+    erro.style.display = 'none';
+    localStorage.setItem('usina_blindada_usuario_salvo', userInput);
+  } catch (e) {
+    erro.innerText = "Usuário ou senha inválidos.";
+    erro.style.display = 'block';
+  } finally {
+    btn.innerText = "Entrar no Sistema";
+    btn.disabled = false;
   }
 }
 
@@ -195,17 +224,13 @@ function iniciarSessao() {
   carregarDaNuvem(true);
 }
 
-function sairSistema() {
-  usuarioAtual = null;
-  localStorage.removeItem('usina_blindada_sessao_ativa');
-  const usuarioSalvo = localStorage.getItem('usina_blindada_usuario_salvo') || '';
-  document.getElementById('loginUser').value = usuarioSalvo;
+async function sairSistema() {
+  await auth.signOut();
   document.getElementById('loginPass').value = '';
-  document.getElementById('appScreen').style.display = 'none';
-  document.getElementById('loginScreen').style.display = 'flex';
 }
 
 function toggleMenu() {
+
   document.getElementById('sidebar').classList.toggle('open');
 }
 

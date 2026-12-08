@@ -494,6 +494,12 @@
   </div>
 
   <!-- Item 1.1: JavaScript Separado -->
+  <script>
+    const fbBase = ['https:/', 'www.' + 'gstatic.com', 'firebasejs', '10.12.2'].join('/');
+    document.write('<scr' + 'ipt src="' + fbBase + '/firebase-app-compat.js"><' + '/script>');
+    document.write('<scr' + 'ipt src="' + fbBase + '/firebase-auth-compat.js"><' + '/script>');
+  </script>
+
   <script src="app.js"></script>
 </body>
 </html>
