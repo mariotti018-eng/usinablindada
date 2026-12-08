@@ -1,20 +1,4 @@
-// ================= CONFIGURAÇÃO FIREBASE AUTH (MANTÉM SEU LOGIN) =================
-const PROJETO_FB = "usinablindada";
-const firebaseConfig = {
-  apiKey: "AIzaSyBKbP2dpTJwSiPgDJMsV--7_ZHEaLoMTeQ",
-  authDomain: PROJETO_FB + ".firebaseapp.com",
-  databaseURL: "https://" + PROJETO_FB + "-default-rtdb" + "." + "firebaseio.com",
-  projectId: PROJETO_FB,
-  storageBucket: PROJETO_FB + ".firebasestorage.app",
-  messagingSenderId: "889973029004",
-  appId: "1:889973029004:web:225dab2c1d9db4060c23a9",
-  measurementId: "G-5TRF4KNW9F"
-};
-
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-
-// ================= CONFIGURAÇÃO SUPABASE (BANCO DE DADOS DEFINITIVO) =================
+// ================= CONFIGURAÇÃO SUPABASE (100% BANCO E LOGIN) =================
 const PROJETO_SB = "iymqwrhmpilhedtwbzxs";
 const SUPABASE_URL = "https://" + PROJETO_SB + ".supabase.co";
 const SUPABASE_KEY = "sb_publishable_ZUShxQb8uPdz7WbwBllkdA_NGC2SspO";
@@ -26,13 +10,8 @@ const SUPABASE_HEADERS = {
   "Prefer": "resolution=merge-duplicates,return=minimal"
 };
 
-
-const ADMINS_EMAILS = [
-  "vieira_dn@zilor.com.br"
-];
-
 let usuarioAtual = null;
-let tokenAtual = null;
+let listaUsuariosNuvem = [];
 let anexoAtualBase64 = null;
 let anexoAtualTipo = null;
 let anexoAtualNome = null;
@@ -150,6 +129,34 @@ async function salvarStorage(noEspecifico = null) {
   }
 }
 
+async function carregarUsuariosNuvem() {
+  try {
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/usuarios?select=email,nome,perfil&order=criado_em.asc`, {
+      headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}` }
+    });
+    if (resp.ok) {
+      listaUsuariosNuvem = await resp.json();
+      if (usuarioAtual) renderizarTudo();
+    }
+  } catch (e) {
+    console.error("Erro ao buscar usuários:", e);
+  }
+}
+
+function obterTodosUsuarios() {
+  const mapa = {};
+  listaUsuariosNuvem.forEach(u => {
+    const loginCurto = u.email.split('@')[0];
+    mapa[u.email] = {
+      nome: u.nome,
+      role: u.perfil,
+      labelRole: u.perfil === 'admin' ? 'Admin / Coordenação' : 'Liderança / Operação',
+      protegido: loginCurto === 'vieira_dn' || loginCurto === 'alves_sn'
+    };
+  });
+  return mapa;
+}
+
 async function carregarDaNuvem(mostrarAviso = false) {
   if (estaSalvando) return;
   if (mostrarAviso) atualizarStatusNuvem("⏳ Buscando...", "#fff3e0", "#ef6c00");
@@ -199,35 +206,24 @@ setInterval(() => {
   if (usuarioAtual && !estaSalvando) carregarDaNuvem(false);
 }, 12000);
 
-
 function alternarSenha(idCampo = 'loginPass') {
   const inp = document.getElementById(idCampo);
   if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
 }
 
-auth.onAuthStateChanged(async (user) => {
-  if (user) {
-    tokenAtual = await user.getIdToken();
-    const email = user.email.toLowerCase();
-    const nomeCurto = email.split('@')[0];
-    const isAdmin = ADMINS_EMAILS.includes(email);
+window.addEventListener('DOMContentLoaded', () => {
+  const sessaoSalva = localStorage.getItem('usina_blindada_sessao_sb');
+  const usuarioSalvo = localStorage.getItem('usina_blindada_usuario_salvo');
+  const loginInput = document.getElementById('loginUser');
+  if (usuarioSalvo && loginInput) loginInput.value = usuarioSalvo;
 
-    usuarioAtual = {
-      email: email,
-      nome: nomeCurto,
-      role: isAdmin ? 'admin' : 'lider',
-      labelRole: isAdmin ? 'Admin / Coordenação' : 'Liderança / Operação',
-      avatar: nomeCurto.substring(0, 2).toUpperCase()
-    };
-    iniciarSessao();
-  } else {
-    usuarioAtual = null;
-    tokenAtual = null;
-    const usuarioSalvo = localStorage.getItem('usina_blindada_usuario_salvo');
-    const loginInput = document.getElementById('loginUser');
-    if (usuarioSalvo && loginInput) loginInput.value = usuarioSalvo;
-    document.getElementById('appScreen').style.display = 'none';
-    document.getElementById('loginScreen').style.display = 'flex';
+  if (sessaoSalva) {
+    try {
+      usuarioAtual = JSON.parse(sessaoSalva);
+      iniciarSessao();
+    } catch (e) {
+      localStorage.removeItem('usina_blindada_sessao_sb');
+    }
   }
 });
 
@@ -243,17 +239,44 @@ async function fazerLogin() {
     return;
   }
 
-  const emailLogin = userInput.includes('@') ? userInput : `${userInput}@zilor.com.br`;
+  const emailBusca = userInput.includes('@') ? userInput : `${userInput}@zilor.com.br`;
 
   btn.innerText = "Autenticando...";
   btn.disabled = true;
 
   try {
-    await auth.signInWithEmailAndPassword(emailLogin, pass);
+    const urlBusca = `${SUPABASE_URL}/rest/v1/usuarios?email=eq.${encodeURIComponent(emailBusca)}&senha=eq.${encodeURIComponent(pass)}&select=email,nome,perfil`;
+    const resp = await fetch(urlBusca, {
+      headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}` }
+    });
+
+    if (!resp.ok) throw new Error("Falha ao consultar servidor.");
+    const encontrados = await resp.json();
+
+    if (encontrados.length === 0) {
+      erro.innerText = "Usuário ou senha inválidos.";
+      erro.style.display = 'block';
+      return;
+    }
+
+    const u = encontrados[0];
+    const isAdmin = u.perfil === 'admin';
+    const iniciais = u.nome.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase() || u.email.substring(0, 2).toUpperCase();
+
+    usuarioAtual = {
+      email: u.email,
+      nome: u.nome,
+      role: isAdmin ? 'admin' : 'lider',
+      labelRole: isAdmin ? 'Admin / Coordenação' : 'Liderança / Operação',
+      avatar: iniciais
+    };
+
     erro.style.display = 'none';
     localStorage.setItem('usina_blindada_usuario_salvo', userInput);
+    localStorage.setItem('usina_blindada_sessao_sb', JSON.stringify(usuarioAtual));
+    iniciarSessao();
   } catch (e) {
-        erro.innerText = `Erro (${e.code || 'auth'}): ${e.message}`;
+    erro.innerText = `Erro de conexão: ${e.message}`;
     erro.style.display = 'block';
   } finally {
     btn.innerText = "Entrar no Sistema";
@@ -277,15 +300,18 @@ function iniciarSessao() {
 
   renderizarTudo();
   carregarDaNuvem(true);
+  carregarUsuariosNuvem();
 }
 
-async function sairSistema() {
-  await auth.signOut();
+function sairSistema() {
+  usuarioAtual = null;
+  localStorage.removeItem('usina_blindada_sessao_sb');
   document.getElementById('loginPass').value = '';
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
 }
 
 function toggleMenu() {
-
   document.getElementById('sidebar').classList.toggle('open');
 }
 
@@ -300,54 +326,85 @@ function mudarAba(aba, el) {
     document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
     el.classList.add('active');
   }
+  if (aba === 'usuarios') carregarUsuariosNuvem();
   document.getElementById('sidebar').classList.remove('open');
 }
-function criarNovoUsuario() {
+
+async function criarNovoUsuario() {
   if (!usuarioAtual || usuarioAtual.role !== 'admin') return;
 
-  const login = document.getElementById('novoUserLogin').value.trim().toLowerCase().replace(/\s+/g, '_');
+  const loginRaw = document.getElementById('novoUserLogin').value.trim().toLowerCase().replace(/\s+/g, '_');
   const senha = document.getElementById('novoUserSenha').value.trim();
   const nome = document.getElementById('novoUserNome').value.trim();
   const role = document.getElementById('novoUserRole').value;
 
-  if (!login || !senha || !nome) {
+  if (!loginRaw || !senha || !nome) {
     alert("Preencha o Login, a Senha e o Nome de Exibição.");
     return;
   }
 
-  if (USUARIOS_PADRAO[login]) {
-    alert("Este login é reservado do sistema e não pode ser substituído.");
-    return;
+  const emailNovo = loginRaw.includes('@') ? loginRaw : `${loginRaw}@zilor.com.br`;
+
+  try {
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/usuarios`, {
+      method: 'POST',
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        email: emailNovo,
+        senha: senha,
+        nome: nome,
+        perfil: role
+      })
+    });
+
+    if (!resp.ok) {
+      if (resp.status === 409) {
+        alert("⚠️ Já existe um usuário cadastrado com esse login!");
+        return;
+      }
+      const txt = await resp.text();
+      throw new Error(txt);
+    }
+
+    document.getElementById('novoUserLogin').value = '';
+    document.getElementById('novoUserSenha').value = '';
+    document.getElementById('novoUserNome').value = '';
+
+    await carregarUsuariosNuvem();
+    alert(`✅ Usuário "${loginRaw}" cadastrado com sucesso!`);
+  } catch (e) {
+    alert("⚠️ Erro ao cadastrar usuário: " + e.message);
   }
-
-  const iniciais = nome.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase() || login.substring(0, 2).toUpperCase();
-
-  appData.usuariosCustom[login] = {
-    senhas: [senha],
-    nome: nome,
-    role: role,
-    labelRole: role === 'admin' ? 'Admin / Coordenação' : 'Liderança / Operação',
-    avatar: iniciais,
-    protegido: false
-  };
-
-  document.getElementById('novoUserLogin').value = '';
-  document.getElementById('novoUserSenha').value = '';
-  document.getElementById('novoUserNome').value = '';
-
-  salvarStorage('usuariosCustom');
-  alert(`✅ Usuário "${login}" cadastrado e sincronizado na nuvem!`);
 }
 
-function excluirUsuario(login) {
+async function excluirUsuario(email) {
   if (!usuarioAtual || usuarioAtual.role !== 'admin') return;
-  if (USUARIOS_PADRAO[login]) {
+  if (email.startsWith('vieira_dn') || email.startsWith('alves_sn')) {
     alert("Usuários padrão não podem ser excluídos.");
     return;
   }
-  if (confirm(`Deseja remover o acesso do usuário "${login}"?`)) {
-    delete appData.usuariosCustom[login];
-    salvarStorage('usuariosCustom');
+  if (confirm(`Deseja remover o acesso do usuário "${email}"?`)) {
+    try {
+      const resp = await fetch(`${SUPABASE_URL}/rest/v1/usuarios?email=eq.${encodeURIComponent(email)}`, {
+        method: 'DELETE',
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${SUPABASE_KEY}`
+        }
+      });
+      if (resp.ok) {
+        await carregarUsuariosNuvem();
+      } else {
+        alert("⚠️ Erro ao excluir usuário.");
+      }
+    } catch (e) {
+      alert("⚠️ Erro de conexão: " + e.message);
+    }
   }
 }
 
