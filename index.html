@@ -242,7 +242,16 @@
               <div class="form-grid">
                 <div><label>1. Setor Principal (Onde os pontos serão contabilizados)</label><select id="areaSelect" onchange="carregarSubsetores()"></select></div>
                 <div><label>2. Subsetor / Frente de Trabalho</label><select id="subAreaSelect"></select></div>
-                <div><label>3. Colaborador</label><input type="text" id="colaborador" placeholder="Nome completo"></div>
+           <div style="display: flex; gap: 8px;">
+  <div style="flex: 2;">
+    <label>3. Colaborador</label>
+    <input type="text" id="colaborador" placeholder="Nome completo">
+  </div>
+  <div style="flex: 1; min-width: 95px;">
+    <label>DRT</label>
+    <input type="text" id="drtColaborador" placeholder="Nº DRT">
+  </div>
+</div>
                 <div>
                   <label>4. Tipo de Ação (Tabela Oficial Zilor)</label>
                   <select id="acaoSelect" onchange="atualizarPontuacaoAutomatica()">
@@ -659,16 +668,17 @@
       const area = document.getElementById('areaSelect').value;
       const subArea = document.getElementById('subAreaSelect').value;
       const colab = document.getElementById('colaborador').value.trim();
+      const drt = document.getElementById('drtColaborador').value.trim();
       const acaoRaw = document.getElementById('acaoSelect').value.split('|');
       const acao = acaoRaw, pts = Number(acaoRaw) || 0, categoria = acaoRaw;
       const evidencia = document.getElementById('evidencia').value.trim();
-
-      if (!colab || !evidencia) { alert("Preencha o nome do colaborador e a evidência."); return; }
-
+      
+if (!colab || !drt || !evidencia) { alert("Preencha o nome do colaborador, o DRT e a evidência."); return; }
+ 
       appData.registros.unshift({
         id: 'UB-' + Math.floor(1000 + Math.random() * 9000),
         data: new Date().toLocaleDateString('pt-BR'),
-        area, subArea, colab, acao, pts, categoria, evidencia,
+        area, subArea, colab, drt, acao, pts, categoria, evidencia,
         provaData: anexoAtualBase64 || null,
         provaTipo: anexoAtualTipo || null,
         provaNome: anexoAtualNome || null,
@@ -676,6 +686,7 @@
       });
 
       document.getElementById('colaborador').value = '';
+      document.getElementById('drtColaborador').value = '';
       document.getElementById('evidencia').value = '';
       document.getElementById('arquivoProva').value = '';
       document.getElementById('statusAnexo').innerText = '';
@@ -902,7 +913,7 @@
             <tr>
               <td><strong>${r.id}</strong><br><small>${r.data}</small></td>
               <td><strong>${r.area}</strong><br><span class="sub-pill">${r.subArea}</span></td>
-              <td>${r.colab}</td>
+              <td>${r.colab}${r.drt ? `<br><small style="color:#555;">DRT: <strong>${r.drt}</strong></small>` : ''}</td>
               <td><strong>${r.acao}</strong><br><small style="color:#666;">${r.evidencia}</small></td>
               <td>${btnProvaHtml}</td>
               <td><span class="badge ${corPts}">${sinal}${ptsNum}</span></td>
@@ -918,7 +929,7 @@
             <tr>
               <td><strong>${r.id}</strong><br><small>${r.data}</small></td>
               <td><strong>${r.area}</strong><br><span class="sub-pill">${r.subArea}</span></td>
-              <td>${r.colab}</td>
+              <td>${r.colab}${r.drt ? `<br><small style="color:#555;">DRT: <strong>${r.drt}</strong></small>` : ''}</td>
               <td><strong>${r.acao}</strong><br><small style="color:#666;">${r.evidencia}</small></td>
               <td>${btnProvaHtml}</td>
               <td><span class="badge ${corPts}">${sinal}${ptsNum}</span></td>
