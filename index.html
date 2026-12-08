@@ -1193,7 +1193,7 @@ if (!colab || !drt || !evidencia) { alert("Preencha o nome do colaborador, o DRT
             <td class="td-cell">-</td>
           </tr>
           <tr><td colspan="10" style="height:15px;"></td></tr>
-          <tr><td colspan="10" style="text-align:center;"><img src="${graficoBase64}" width="780" height="270" /></td></tr>
+          <tr><td colspan="10" style="text-align:center;"><img src="cid:grafico_setores" width="780" height="270" /></td></tr>
           <tr><td colspan="10" style="height:15px;"></td></tr>
 
           <tr><td colspan="10" class="sec-header">HISTÓRICO DETALHADO DE REGISTROS E EVIDÊNCIAS</td></tr>
@@ -1227,15 +1227,39 @@ if (!colab || !drt || !evidencia) { alert("Preencha o nome do colaborador, o DRT
             <td class="td-cell">${r.validadoPor}</td>
           </tr>`;
       });
-
+       
       htmlExcel += `</table></body></html>`;
 
-      const blob = new Blob(['\uFEFF', htmlExcel], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const base64Limpo = graficoBase64.replace(/^data:image\/png;base64,/, '');
+      const boundary = '----=_NextPart_Zilor_Usina_Blindada';
+      const mhtml = [
+        'MIME-Version: 1.0',
+        `Content-Type: multipart/related; boundary="${boundary}"`,
+        '',
+        `--${boundary}`,
+        'Content-Type: text/html; charset="utf-8"',
+        'Content-Transfer-Encoding: 8bit',
+        '',
+        htmlExcel,
+        '',
+        `--${boundary}`,
+        'Content-Type: image/png',
+        'Content-Transfer-Encoding: base64',
+        'Content-ID: <grafico_setores>',
+        'Content-Location: grafico_setores.png',
+        '',
+        base64Limpo,
+        '',
+        `--${boundary}--`
+      ].join('\r\n');
+
+      const blob = new Blob([mhtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `Usina_Blindada_Zilor_Painel_${new Date().toISOString().slice(0,10)}.xls`;
       a.click();
+
     }
    
   </script>
