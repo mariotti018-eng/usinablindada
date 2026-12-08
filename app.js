@@ -254,7 +254,7 @@ function mudarAba(aba, el) {
     document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
     el.classList.add('active');
   }
-  if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar').classList.remove('open');
 }
 function criarNovoUsuario() {
   if (!usuarioAtual || usuarioAtual.role !== 'admin') return;

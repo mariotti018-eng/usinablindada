@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#2e7d32">
   <!-- Item 1.1: CSS Separado -->
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=4">
 </head>
 <body>
 
@@ -59,7 +59,6 @@
             <span class="brand-zilor">zilor</span>
             <span class="brand-prog">🛡️ USINA BLINDADA</span>
           </div>
-          <span style="font-size:0.9rem; cursor:pointer;" onclick="toggleMenu()">✕</span>
         </div>
         <div class="user-panel">
           <div class="user-avatar" id="userAvatar">UB</div>
@@ -84,9 +83,6 @@
         </div>
         <div class="nav-item admin-only" onclick="mudarAba('config', this)">
           <span>⚙️ Metas & Meses</span>
-        </div>
-        <div class="nav-item admin-only" onclick="mudarAba('usuarios', this)">
-          <span>👥 Gerenciar Usuários</span>
         </div>
       </aside>
 
@@ -500,7 +496,7 @@
     document.write('<scr' + 'ipt src="' + fbBase + '/firebase-auth-compat.js"><' + '/script>');
   </script>
 
-    <script src="./app.js?v=8"></script>
+    <script src="./app.js?v=9"></script>
 </body>
 </html>
 
