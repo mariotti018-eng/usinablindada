@@ -88,6 +88,8 @@ async function obterUrlAutenticada(noEspecifico = null) {
   return tokenAtual ? `${caminho}?auth=${tokenAtual}` : caminho;
 }
 
+let estaSalvando = false;
+
 async function salvarStorage(noEspecifico = null) {
   sanearDados();
   localStorage.setItem('usina_blindada_zilor_v4', JSON.stringify(appData));
@@ -95,6 +97,7 @@ async function salvarStorage(noEspecifico = null) {
 
   if (!auth.currentUser) return;
 
+  estaSalvando = true; // Trava a leitura automática para não apagar o que está sendo enviado
   atualizarStatusNuvem("⏳ Salvando...", "#fff3e0", "#ef6c00");
   try {
     const urlAlvo = await obterUrlAutenticada(noEspecifico);
@@ -109,21 +112,26 @@ async function salvarStorage(noEspecifico = null) {
     if (resp.ok) {
       atualizarStatusNuvem("☁️ Sincronizado (Seguro)", "#e8f5e9", "#1b5e20");
     } else {
-      console.error("Erro HTTP Firebase:", resp.status, await resp.text());
-      atualizarStatusNuvem(`⚠️ Erro ${resp.status}`, "#ffebee", "#c62828");
+      const erroTxt = await resp.text();
+      console.error("Erro HTTP Firebase:", resp.status, erroTxt);
+      alert("⚠️ O Firebase recusou o envio (Erro " + resp.status + "). Verifique o tamanho da imagem ou a conexão.");
+      atualizarStatusNuvem("⚠️ Erro ao salvar", "#ffebee", "#c62828");
     }
   } catch (e) {
     console.error("Erro rede Firebase:", e);
     atualizarStatusNuvem("⚠️ Instabilidade Rede", "#fff3e0", "#ef6c00");
+  } finally {
+    estaSalvando = false; // Libera novamente após concluir o envio
   }
 }
 
 async function carregarDaNuvem(mostrarAviso = false) {
-  if (!auth.currentUser) return;
+  if (!auth.currentUser || estaSalvando) return; // Não sobrescreve enquanto salva!
   if (mostrarAviso) atualizarStatusNuvem("⏳ Buscando...", "#fff3e0", "#ef6c00");
   try {
     const urlAlvo = await obterUrlAutenticada();
     const resp = await fetch(urlAlvo);
+    if (estaSalvando) return; // Verifica de novo caso o usuário tenha clicado em enviar durante o download
     if (resp.ok) {
       const dadosNuvem = await resp.json();
       if (dadosNuvem && typeof dadosNuvem === 'object') {
@@ -150,7 +158,7 @@ async function carregarDaNuvem(mostrarAviso = false) {
 }
 
 setInterval(() => {
-  if (usuarioAtual && auth.currentUser) carregarDaNuvem(false);
+  if (usuarioAtual && auth.currentUser && !estaSalvando) carregarDaNuvem(false);
 }, 12000);
 
 
