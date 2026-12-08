@@ -675,7 +675,6 @@ function renderizarTop5() {
   if (!tbodyTop5) return;
 
   const mapa = {};
-  appData.registros.forEach(r => {
  filtrarRegistrosPorPeriodo(appData.registros).forEach(r => {
     if (r.status === 'Validado' && (Number(r.pts) || 0) > 0) {
       const chave = (r.drt && String(r.drt).trim()) ? String(r.drt).trim() : r.colab.trim().toLowerCase();
