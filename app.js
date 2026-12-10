@@ -660,21 +660,42 @@ function salvarConfiguracoes() {
   mudarAba('timeline');
 }
 
-function zerarTudo() {
+async function zerarTudo() {
   const senha = prompt("🔒 Digite a senha de segurança para zerar todos os dados:");
   if (senha === null) return;
   if (senha !== "0105") {
     alert("❌ Senha incorreta! Ação cancelada.");
     return;
   }
+
   if (confirm("⚠️ Senha confirmada! Deseja realmente zerar todos os lançamentos e voltar todos os indicadores para 0%? (Os usuários cadastrados serão mantidos)")) {
-    appData.areas = JSON.parse(JSON.stringify(ESTRUTURA_SETORES));
-    appData.registros = [];
-    appData.guardioes = [];
-    salvarStorage();
-    alert("✅ Dados zerados com sucesso!");
+    try {
+      // 1. Apaga todos os registros no Supabase via REST API (fetch)
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/registros?id=not.is.null`, {
+        method: 'DELETE',
+        headers: SUPABASE_HEADERS
+      });
+
+      if (!res.ok) {
+        const erroTexto = await res.text();
+        alert("❌ Erro ao apagar do Supabase: " + erroTexto);
+        return;
+      }
+
+      // 2. Zera os dados na tela e no navegador
+      appData.areas = JSON.parse(JSON.stringify(ESTRUTURA_SETORES));
+      appData.registros = [];
+      appData.guardioes = [];
+      salvarStorage();
+
+      alert("✅ Dados zerados com sucesso no banco e no sistema!");
+      location.reload();
+    } catch (err) {
+      alert("❌ Erro de conexão ao zerar dados: " + err.message);
+    }
   }
 }
+
 
 function calcularIndicadoresSetor(nomeSetor) {
   const regsValidados = filtrarRegistrosPorPeriodo(appData.registros).filter(r => r.area === nomeSetor && r.status === 'Validado');
